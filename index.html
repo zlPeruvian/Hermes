@@ -1452,6 +1452,7 @@ function mkCol(){try{return localStorage.getItem('hermes-mk-color')||''}catch(e)
 function vPop(){
   var v=$('#viewer'),p=v&&$('#vpop',v);if(!v)return;
   if(!VW||!VW.sel||!VW.sel.rg){if(p)p.remove();return}
+  vMarkPop();
   if(!p){
     var c=mcolor(mkCol());p=document.createElement('div');p.id='vpop';p.className='vpop';
     p.innerHTML='<button class="pf" data-act="v-ficha">+ Ficha</button><button class="pdot" data-act="pop-more" data-e="'+mkModo()+'" aria-label="Color y tipo de marca" aria-expanded="false" style="--sw:'+c.rgb+';--swu:'+c.u+'"></button><div class="pmore" hidden>'+mkBarInner()+'</div>';
@@ -1467,7 +1468,7 @@ function vPopPos(){
   if(y+h>innerHeight-8)y=Math.max(8,f.top-h-8);
   p.style.left=x+'px';p.style.top=y+'px';p.style.visibility='';
 }
-document.addEventListener('scroll',function(){if(VW)vPopPos()},true);
+document.addEventListener('scroll',function(){if(VW){vPopPos();var mp=$('#vmpop');if(mp)mp.remove()}},true);
 function vOffUI(){
   var l=libroById(VW.id),o=offOf(l),c=$('#voff-cur');
   if(c)c.textContent=o?'Ahora: página impresa = página del PDF '+(o>0?'− ':'+ ')+Math.abs(o)+'.':'Ahora: se usa la página del PDF tal cual.';
@@ -2120,7 +2121,7 @@ Object.assign(ACT,{
     if(VW.kind==='epub')m.ch=VW.ci;else m.p=s.page;
     var c=clone(l);c.marcas=(c.marcas||[]).concat([m]);persist('libros',c);
     VW.sel=null;try{window.getSelection().removeAllRanges()}catch(e){}
-    vSelUI();vRefreshHl();
+    vSelUI();vRefreshHl();vMarkPop(m.i);
   },
   'mk-set':function(el){
     var l=VW&&libroById(VW.id);if(!l)return;var c=clone(l);
@@ -2136,7 +2137,7 @@ Object.assign(ACT,{
     if(MKS.ids.length)mkSheet(MKS.ids,MKS.fids);else closeSheet();
   },
   'mk-ficha':function(el){
-    var l=VW&&libroById(VW.id),m=l&&(l.marcas||[]).find(function(x){return x.i===el.dataset.id});if(!m)return;
+    vMarkPop();var l=VW&&libroById(VW.id),m=l&&(l.marcas||[]).find(function(x){return x.i===el.dataset.id});if(!m)return;
     var host=VW.kind==='epub'?VW.cur:$('#vpages'),ms=host?$$('mark.hl[data-m~="'+m.i+'"]',host):[];
     var text=cleanSel(ms.map(function(x){return x.textContent}).join(' '));
     if(!text){toast('No se encontró el texto de esta marca');return}
@@ -2157,6 +2158,17 @@ document.addEventListener('click',function(e){
   if(mids.length){MKS={ids:mids,fids:ids};mkSheet(mids,ids);return}
   if(ids.length===1)openFicha(ids[0]);else hlChoose(ids);
 });
+// right after marking, offer "Crear ficha" just above the new mark; no id = hide
+function vMarkPop(id){
+  var v=$('#viewer'),o=$('#vmpop');if(o)o.remove();if(!v||!id||!VW)return;
+  var ms=$$('mark.hl[data-m~="'+id+'"]',v),r=ms[0]&&ms[0].getBoundingClientRect();if(!r)return;
+  var p=document.createElement('div');p.id='vmpop';p.className='vpop';
+  p.innerHTML='<button class="pf" data-act="mk-ficha" data-id="'+id+'">+ Crear ficha</button>';
+  v.appendChild(p);
+  p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';
+  p.style.top=Math.max(8,r.top-p.offsetHeight-8)+'px';
+}
+document.addEventListener('pointerdown',function(e){var mp=$('#vmpop');if(mp&&!mp.contains(e.target))mp.remove()},true);
 function vRefreshHl(){
   if(!VW)return;
   try{
