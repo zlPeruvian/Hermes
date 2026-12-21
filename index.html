@@ -1573,7 +1573,7 @@ async function vRender(n){
     try{hlApply(tl,hlFor(n))}catch(e){}
     if(tc.items.some(function(i){return i.str&&i.str.trim()})){me.text=true;if(me.scanned){me.scanned=false;vSelUI()}}
     else if(++me.empty>=3&&!me.text&&!me.scanned){me.scanned=true;vSelUI()}
-    if(me.target===n){me.target=0;goPage(n)}
+    if(me.target===n){goPage(n);me.target=0}/* goPage vuelve a fijar target: se limpia después, si no la página queda como destino para siempre */
     vFindPaint();vFlash();
   }catch(e){}
   pg.busy=false;
@@ -1726,7 +1726,7 @@ function pdfZoomTo(z,fx,fy){
   var sc=$('#vscroll');if(!VW||VW.kind!=='pdf'||!sc)return;
   z=Math.max(.5,Math.min(4,Math.round(z*100)/100));if(Math.abs(z-1)<.06)z=1;if(Math.abs(z-VW.zoom)<.02)return;
   var ratio=z/VW.zoom,cx=sc.scrollLeft+fx,cy=sc.scrollTop+fy;
-  VW.zoom=z;vSize();sc.scrollLeft=cx*ratio-fx;sc.scrollTop=cy*ratio-fy;
+  VW.target=0;VW.zoom=z;vSize();sc.scrollLeft=cx*ratio-fx;sc.scrollTop=cy*ratio-fy;
   VW.vis.forEach(function(k){vRender(k)});toast(Math.round(z*100)+' %');
 }
 function attachPinch(sc){
