@@ -206,6 +206,7 @@ label.f{display:block;font-size:14px;color:var(--muted);margin:16px 0 6px}
 mark.hl{background:rgba(var(--rgb,255,214,0),.45);color:inherit;border-radius:2px;padding:0;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 mark.hl[data-nb]{background:transparent!important}
 mark.hl[data-u]{box-shadow:inset 0 -2px 0 rgb(var(--urgb,200,40,40))}
+.textLayer mark.hl[data-u]{box-shadow:inset 0 calc(-2px * var(--hlF,1)) 0 rgb(var(--urgb,200,40,40))}
 .textLayer mark.hl{background:rgba(var(--rgb,255,214,0),.5);color:transparent;mix-blend-mode:multiply}
 .brand{display:flex;align-items:center;gap:12px;padding:12px 0 0;font-family:var(--serif);font-size:22px;font-weight:500;letter-spacing:.2px}
 .brand svg{width:40px;height:40px;flex:none;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
@@ -927,7 +928,7 @@ function mountLibros(){
 var EL=null;
 function openLibro(id,pre){
   var d=id?clone(libroById(id)):{id:uid(),clave:'',apellido:'',anio:'',autor:'',titulo:(pre&&pre.titulo)||'',editorial:'',tipo:'Libro',formato:'Físico',estado:'Leyendo',categoria:'',inicio:today(),fin:'',valoracion:'',temas:[],resumen:'',creado:Date.now()};
-  EL={d:d,isNew:!id,claveTouched:!!id};
+  EL={d:d,isNew:!id,ap:d.apellido,an:d.anio};
   var opt=function(arr,v){return arr.map(function(x){return '<option'+(v===x?' selected':'')+'>'+x+'</option>'}).join('')};
   var nf=id?fichasDeLibro(id).length:0;
   openSheet('<div class="sheet-head"><button class="btn small" data-act="close">Cerrar</button><h2>'+(id?'Editar libro':'Nuevo libro')+'</h2><button class="btn small primary" data-act="libro-save">Guardar</button></div><div class="sheet-body">'+
@@ -937,7 +938,6 @@ function openLibro(id,pre){
    '<label class="f">Portada y datos de la web</label><div class="covrow"><div id="l-cov">'+coverHtml(d,'','width:76px')+'</div><div><button class="btn small" data-act="buscar-libro">Buscar en la web</button><p class="sub" style="margin:6px 0 0;max-width:230px">Completa autor, año, editorial y portada a partir del título. Si hay un archivo del libro, se usa su primera hoja.</p>'+(d.portada?'<button class="link" data-act="portada-quitar">Quitar portada de la web</button>':'')+'</div></div><div id="l-res"></div>'+
    '<label class="f">Editorial o revista</label><input id="l-editorial" value="'+esc(d.editorial)+'" autocomplete="off">'+
    '<label class="f">Enlace (si es una página web)</label><input id="l-url" type="url" value="'+esc(d.url||'')+'" placeholder="https://" autocomplete="off">'+
-   '<label class="f">Clave</label><input id="l-clave" value="'+esc(d.clave)+'" autocomplete="off">'+
    '<div class="two"><div><label class="f">Tipo de obra</label><select id="l-tipo">'+opt(TIPOS_OBRA,d.tipo)+'</select></div><div><label class="f">Formato</label><select id="l-formato">'+opt(FORMATOS,d.formato)+'</select></div></div>'+
    '<div class="two"><div><label class="f">Estado de lectura</label><select id="l-estado">'+opt(ESTADOS_LECT,d.estado)+'</select></div><div><label class="f">Valoración</label><select id="l-val"><option value="">Sin valorar</option>'+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(String(d.valoracion)===String(n)?' selected':'')+'>'+n+' de 5</option>'}).join('')+'</select></div></div>'+
    '<label class="f">Categoría</label><input id="l-cat" list="l-cats" value="'+esc(d.categoria||'')+'" placeholder="Ej.: Teoría, Metodología, Historia" autocomplete="off"><datalist id="l-cats">'+catsSugeridas().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist><p class="sub" style="margin:4px 0 0">Agrupa tus libros por área o uso. Es independiente del estado de lectura. Escribe una nueva o elige una de la lista.</p>'+
@@ -955,7 +955,7 @@ function saveLibro(){
   var cv=($('#l-cat').value||'').replace(/\s+/g,' ').trim(),ex=Object.keys(catsUsadas()).concat(CATS_BASE).filter(function(x){return norm(x)===norm(cv)})[0];d.categoria=cv?(ex||cv):'';
   d.inicio=$('#l-inicio').value;d.fin=$('#l-fin').value;d.temas=parseTemas($('#l-temas').value);d.resumen=$('#l-resumen').value.trim();
   if(!d.titulo||!d.apellido){$('#l-err').textContent='Escribe al menos el título y el apellido del autor.';return}
-  var c=g('l-clave');d.clave=c&&c!==d.clave&&!S.libros.some(function(l){return l.id!==d.id&&norm(l.clave)===norm(c)})?c:(c&&c===d.clave?c:genClave(d.apellido,d.anio,d.id));
+  if(!d.clave||EL.ap!==d.apellido||EL.an!==d.anio)d.clave=genClave(d.apellido,d.anio,d.id);
   if(!d.autor)d.autor='';
   persist('libros',d);closeSheet();toast('Libro guardado');
 }
@@ -974,6 +974,7 @@ function openFicha(id,preset){
    '<div class="fwrap"><div class="seg ftabs" role="radiogroup" aria-label="Tipo de ficha">'+TIPOS.map(function(t){var c=t==='Textual'?'tx':t==='Idea propia'?'id':'pa';return '<label class="t-'+c+'"><input type="radio" name="f-tipo" value="'+t+'"'+(d.tipo===t?' checked':'')+'><span>'+t+'</span></label>'}).join('')+'</div>'+
    '<div class="fcard"><div class="fhead-e"><div><label class="f">Libro</label><div class="inline"><select id="f-libro">'+opts+'</select><button class="btn plusbtn" data-act="quick-libro" aria-label="Registrar un libro nuevo" title="Registrar un libro nuevo">+</button></div></div><div><label class="f">Página</label><input id="f-pag" value="'+esc(d.pagina)+'" placeholder="45, cap. 3" autocomplete="off"></div></div><div id="quick"></div>'+
    '<textarea id="f-nota" class="ruled" rows="6" placeholder="Escribe la cita textual o tu resumen">'+esc(d.nota)+'</textarea>'+ocrBtns()+'</div></div>'+
+   (d.hl?'<label class="f">Marca en el libro</label><select id="f-hle"><option value="r">Resaltado</option><option value="s"'+(d.hl.e==='s'?' selected':'')+'>Solo subrayado</option></select>':'')+
    '<label class="f">Mi comentario (opcional; no sale en la cita)</label><textarea id="f-coment" rows="3" placeholder="Tu opinión, una duda, con qué lo relacionas">'+esc(d.comentario||'')+'</textarea>'+
    '<label class="f">Temas (separa con coma)</label><input id="f-temas" value="'+esc((d.temas||[]).join(', '))+'" autocomplete="off">'+
    (sug.length?'<div class="chips">'+sug.map(function(t){return '<button class="chip tema" data-act="tema-add" data-v="'+esc(t)+'">'+esc(t)+'</button>'}).join('')+'</div>':'')+
@@ -1003,6 +1004,7 @@ function readFichaForm(){
   d.libro=$('#f-libro').value;d.pagina=$('#f-pag').value.trim();
   var r=$('input[name="f-tipo"]:checked');d.tipo=r?r.value:'Paráfrasis';
   d.nota=$('#f-nota').value.trim();d.comentario=$('#f-coment').value.trim();d.temas=parseTemas($('#f-temas').value);
+  var he=$('#f-hle');if(d.hl&&he)d.hl.e=he.value;
 }
 function saveFicha(more){
   readFichaForm();var d=ED.d;
@@ -1255,9 +1257,7 @@ document.addEventListener('change',function(e){
     if(t.value==='Leído'&&!$('#l-fin').value)$('#l-fin').value=today();
     return;
   }
-  if(EL&&EL.isNew&&(t.id==='l-apellido'||t.id==='l-anio')&&!EL.claveTouched){$('#l-clave').value=genClave($('#l-apellido').value,$('#l-anio').value,EL.d.id)}
 });
-document.addEventListener('input',function(e){if(e.target.id==='l-clave'&&EL)EL.claveTouched=true});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
 
 /* ---------- VISOR DE PDF ---------- */
@@ -1406,7 +1406,7 @@ function vSize(){
   var k=vKey();
   VW.pages.forEach(function(pg){
     pg.el.style.width=k+'px';pg.el.style.height=(pg.h*k/pg.w)+'px';
-    if(pg.done||pg.el.firstChild){pg.el.innerHTML='';pg.done=false}
+    if(pg.done||pg.el.firstChild){pg.done=false;var tl=pg.el.querySelector('.textLayer'),cv=pg.el.querySelector('canvas');if(tl)tl.remove();if(cv){cv.style.width='100%';cv.style.height='100%'}}
   });
 }
 function vInfo(){
@@ -1454,7 +1454,7 @@ function vObserve(){
     es.forEach(function(en){
       var n=Number(en.target.dataset.n),pg=me.pages[n];
       if(en.isIntersecting){me.vis.add(n);vRender(n)}
-      else{me.vis.delete(n);if(pg.done){pg.el.innerHTML='';pg.done=false}}
+      else{me.vis.delete(n);if(pg.el.firstChild){pg.el.innerHTML='';pg.done=false}}
     });
   },{root:$('#vscroll'),rootMargin:'120% 0px'});
   me.pages.forEach(function(pg){me.io.observe(pg.el)});
@@ -1477,10 +1477,11 @@ async function vRender(n){
     var tc=await page.getTextContent();
     if(VW!==me||key!==vKey()||!me.vis.has(n)){pg.busy=false;if(VW===me&&me.vis.has(n))vRender(n);return}
     pg.w=v1.width;pg.h=v1.height;
-    var tl=document.createElement('div');tl.className='textLayer';tl.style.setProperty('--scale-factor',vp.scale);
+    var F=Math.max(1,2/vp.scale),tvp=F>1?page.getViewport({scale:vp.scale*F}):vp;
+    var tl=document.createElement('div');tl.className='textLayer';tl.style.setProperty('--scale-factor',tvp.scale);if(F>1){tl.style.setProperty('--hlF',F);tl.style.transformOrigin='0 0';tl.style.transform='scale('+(1/F)+')'}
     pg.el.innerHTML='';pg.el.style.width=key+'px';pg.el.style.height=vp.height+'px';
     pg.el.appendChild(cv);pg.el.appendChild(tl);
-    await pdfjsLib.renderTextLayer({textContentSource:tc,container:tl,viewport:vp,textDivs:[]}).promise;
+    await pdfjsLib.renderTextLayer({textContentSource:tc,container:tl,viewport:tvp,textDivs:[]}).promise;
     pg.done=true;pg.key=key;
     try{hlApply(tl,hlFor(n))}catch(e){}
     if(tc.items.some(function(i){return i.str&&i.str.trim()})){me.text=true;if(me.scanned){me.scanned=false;vSelUI()}}
@@ -1508,7 +1509,7 @@ async function vMeasure(me){
   }
 }
 function vOnScroll(){
-  if(!VW||VW.raf)return;
+  if(!VW||VW.raf||VW.rN)return;
   VW.raf=requestAnimationFrame(function(){
     if(!VW)return;VW.raf=0;
     var sc=$('#vscroll');if(!sc)return;
@@ -1581,7 +1582,7 @@ Object.assign(ACT,{
     var s=VW.sel,pg;
     if(VW.kind==='epub')pg=s?s.loc:eLoc(VW.cur);else{var n=s?s.page:VW.cur,pr=n-offOf(l);pg=pr>=1?String(pr):''}
     var hl=null;
-    if(s&&s.rg){var ix=-1;try{ix=hlStart(s.root,s.rg)}catch(e){}hl=VW.kind==='epub'?{k:'epub',c:VW.ci,t:s.text.slice(0,1200),s:ix}:{k:'pdf',p:s.page,t:s.text.slice(0,1200),s:ix}}
+    if(s&&s.rg){var ix=-1;try{ix=hlStart(s.root,s.rg)}catch(e){}hl=VW.kind==='epub'?{k:'epub',c:VW.ci,t:s.text.slice(0,1200),s:ix}:{k:'pdf',p:s.page,t:s.text.slice(0,1200),s:ix};hl.e=mkModo()}
     openFicha(null,{libro:l.id,pagina:pg,nota:s?s.text:'',tipo:s?'Textual':'',hl:hl});
     VW.sel=null;try{window.getSelection().removeAllRanges()}catch(e){}
     vSelUI();
@@ -1616,10 +1617,11 @@ document.addEventListener('mousedown',function(e){if(VW&&e.target.closest&&e.tar
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&VW&&!$('#sheet').classList.contains('open'))closeViewer()});
 window.addEventListener('resize',function(){
   if(!VW||!VW.tw)return;
-  clearTimeout(VW.rT);
+  clearTimeout(VW.rT);if(!VW.rN)VW.rN=VW.cur;
   VW.rT=setTimeout(function(){
-    var sc=$('#vscroll');if(!VW||!sc||sc.clientWidth===VW.cw)return;
-    var n=VW.cur;VW.cw=sc.clientWidth;VW.tw=Math.min(VW.cw-16,900);vSize();VW.vis.forEach(function(k){vRender(k)});goPage(n);
+    if(!VW)return;var sc=$('#vscroll'),n=VW.rN;VW.rN=0;
+    if(!sc||sc.clientWidth<100||sc.clientWidth===VW.cw){if(sc&&n&&n!==VW.cur)goPage(n);return}
+    VW.cw=sc.clientWidth;VW.tw=Math.min(VW.cw-16,900);vSize();VW.vis.forEach(function(k){vRender(k)});goPage(n);
   },250);
 });
 
@@ -1628,7 +1630,7 @@ function efsGet(){var n=18;try{n=Number(localStorage.getItem(EFS))||18}catch(e){
 function efsSet(z){z=Math.max(12,Math.min(40,Math.round(z)));var v=$('#viewer');if(v)v.style.setProperty('--efs',z+'px');try{localStorage.setItem(EFS,String(z))}catch(e){}return z}
 function pdfZoomTo(z,fx,fy){
   var sc=$('#vscroll');if(!VW||VW.kind!=='pdf'||!sc)return;
-  z=Math.max(.5,Math.min(4,Math.round(z*100)/100));if(Math.abs(z-VW.zoom)<.02)return;
+  z=Math.max(.5,Math.min(4,Math.round(z*100)/100));if(Math.abs(z-1)<.06)z=1;if(Math.abs(z-VW.zoom)<.02)return;
   var ratio=z/VW.zoom,cx=sc.scrollLeft+fx,cy=sc.scrollTop+fy;
   VW.zoom=z;vSize();sc.scrollLeft=cx*ratio-fx;sc.scrollTop=cy*ratio-fy;
   VW.vis.forEach(function(k){vRender(k)});toast(Math.round(z*100)+' %');
@@ -1894,8 +1896,8 @@ function hlWrap(chars,a,b,at,ext){
     m.className='hl';
     if(at.f.length)m.setAttribute('data-f',at.f.join(' '));
     if(at.m.length)m.setAttribute('data-m',at.m.join(' '));
-    if(at.rgb)m.style.setProperty('--rgb',at.rgb);else if(!at.f.length)m.setAttribute('data-nb','1');
-    if(at.urgb){m.setAttribute('data-u','1');m.style.setProperty('--urgb',at.urgb)}
+    if(at.rgb)m.style.setProperty('--rgb',at.rgb);else if(!at.fb)m.setAttribute('data-nb','1');
+    if(at.urgb||at.fu){m.setAttribute('data-u','1');m.style.setProperty('--urgb',at.urgb||'47,75,198')}
     mid.parentNode.insertBefore(m,mid);m.appendChild(mid);
   });
 }
@@ -1924,11 +1926,11 @@ function hlApply(root,hs){
   for(var i=0;i<pts.length-1;i++){
     var p=pts[i],q=pts[i+1],cov=rs.filter(function(r){return r.a<=p&&r.b>=q});
     if(!cov.length)continue;
-    var at={f:[],m:[],rgb:'',urgb:''};
+    var at={f:[],m:[],rgb:'',urgb:'',fb:0,fu:0};
     cov.forEach(function(r){
       var x=r.x;
       if(x.t==='m'){at.m.push(x.id);var c=mcolor(x.m.c);if(x.m.e==='s')at.urgb=c.u;else at.rgb=c.rgb}
-      else at.f.push(x.id);
+      else{at.f.push(x.id);if(x.h.e==='s')at.fu=1;else at.fb=1}
     });
     var sig=at.f.join(',')+'|'+at.m.join(',')+'|'+at.rgb+'|'+at.urgb,last=segs[segs.length-1];
     if(last&&last.b===p&&last.sig===sig)last.b=q;else segs.push({a:p,b:q,at:at,sig:sig});
@@ -2083,7 +2085,7 @@ Object.assign(ACT,{
     var text=cleanSel(ms.map(function(x){return x.textContent}).join(' '));
     if(!text){toast('No se encontró el texto de esta marca');return}
     var pg='';if(VW.kind==='epub')pg=eLoc(ms[0]);else{var pr=m.p-offOf(l);pg=pr>=1?String(pr):''}
-    var hl=VW.kind==='epub'?{k:'epub',c:m.ch,t:text.slice(0,1200),s:m.s}:{k:'pdf',p:m.p,t:text.slice(0,1200),s:m.s};
+    var hl=VW.kind==='epub'?{k:'epub',c:m.ch,t:text.slice(0,1200),s:m.s}:{k:'pdf',p:m.p,t:text.slice(0,1200),s:m.s};hl.e=m.e;
     openFicha(null,{libro:l.id,pagina:pg,nota:text,tipo:'Textual',hl:hl});
   }
 });
