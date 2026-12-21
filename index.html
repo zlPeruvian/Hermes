@@ -471,13 +471,16 @@ textarea.ruled:focus{outline:none;box-shadow:inset 3px 0 0 var(--brass)}
 .textLayer.selecting .endOfContent{top:0}
 .textLayer .markedContent{top:0;height:0}
 .viewer .textLayer br::selection{background:transparent!important}
-.vfind{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
-.vfind .vseg{align-self:flex-start}
+.vfind{position:absolute;top:0;right:0;bottom:0;z-index:20;width:min(380px,88vw);background:var(--surface);color:var(--ink);border-left:1px solid var(--line);box-shadow:-16px 0 30px -12px rgba(4,18,14,.55);padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;animation:vfin .2s ease-out}
+@keyframes vfin{from{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.vfind{animation:none}}
+.vfhead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.vfh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 2px 4px}
 .vfrow{display:flex;gap:6px;align-items:center}
 .vfrow input{flex:1;min-width:0;min-height:36px;padding:4px 10px}
 #vf-n{white-space:nowrap;font-size:13px}
 .vfind[data-m=m] [data-act=vf-step]{display:none}
-.vflist{max-height:45vh;overflow:auto}
+.vflist{flex:1;min-height:0;overflow:auto}
 .vflist .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:rgb(var(--sw,255,214,0))}
 ::highlight(vfall){background-color:rgba(255,170,0,.45)}
 ::highlight(vfcur){background-color:rgba(255,90,0,.85)}
@@ -1306,6 +1309,30 @@ var VW=null;
 /* el PDF no se copia ni se guarda: se abre desde el dispositivo y solo se recuerda en memoria durante la sesión */
 /* APK (Capacitor): el plugin nativo guarda el permiso del archivo elegido, sin copiarlo */
 var NAT=!!(window.Capacitor&&(window.Capacitor.isNativePlatform?window.Capacitor.isNativePlatform():(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()!=='web')));
+/* APK: avisa si hay una versión nueva en GitHub Releases. El flujo de compilación pone aquí su número; en la web queda 0 y no se comprueba */
+var APKVER=0,UPD=null;
+function apkUpd(){
+  if(!NAT||!APKVER)return;
+  fetch('https://api.github.com/repos/zlPeruvian/Hermes-apk/releases/latest').then(function(r){return r.ok?r.json():null}).then(function(j){
+    var n=j&&Number(String(j.tag_name||'').replace(/\D/g,'')),a=j&&(j.assets||[]).filter(function(x){return /\.apk$/i.test(x.name)})[0];
+    if(!n||n<=APKVER||!a)return;
+    UPD={n:n,url:a.browser_download_url,notas:j.body||''};apkUpdShow();
+  }).catch(function(){});
+}
+function apkUpdShow(){
+  if(!UPD)return;
+  if($('#sheet').classList.contains('open')||VW){setTimeout(apkUpdShow,30000);return}
+  openSheet('<div class="sheet-head"><button class="btn small" data-act="upd-skip">Ahora no</button><h2>Nueva versión</h2><button class="btn small primary" data-act="upd-get">Descargar</button></div><div class="sheet-body">'+
+    '<p>Hay una versión nueva de Hermes ('+UPD.n+'). Tus fichas y libros se conservan al instalarla.</p>'+
+    (UPD.notas?'<p class="sub">'+esc(UPD.notas.slice(0,300))+'</p>':'')+
+    '<p class="sub">Al tocar «Descargar» se abre el navegador; cuando termine, abre el archivo y toca «Actualizar».</p></div>');
+  $('#sheet').classList.add('fsheet');
+}
+Object.assign(ACT,{
+  'upd-get':function(){var u=UPD&&UPD.url;UPD=null;closeSheet();if(u)location.href=u},
+  'upd-skip':function(){UPD=null;closeSheet()}
+});
+setTimeout(apkUpd,4000);
 function natCall(m,o){var C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.HermesFile&&C.Plugins.HermesFile[m])return C.Plugins.HermesFile[m](o||{});return C.nativePromise('HermesFile',m,o||{})}
 async function natRead(uri,name){
   var r=await natCall('read',{uri:uri});
@@ -2304,18 +2331,20 @@ function vMarksList(){
   S.fichas.forEach(function(f){
     if(f.libro!==me.id)return;var h=f.hl,u=null;
     if(h&&h.k===me.kind)u=me.kind==='pdf'?h.p:h.c;
-    it.push({id:f.id,t:'f',u:u,s:h&&h.s,txt:f.nota||(h&&h.t)||'',all:(f.nota||'')+' '+(h&&h.t||'')+' '+(f.tipo||''),lab:'Ficha'+(f.tipo?' · '+f.tipo:''),loc:pgLabel(f.pagina),col:h&&h.col?mcolor(h.col).rgb:''});
+    it.push({id:f.id,t:'f',u:u,s:h&&h.s,txt:f.nota||(h&&h.t)||'',all:(f.nota||'')+' '+(h&&h.t||'')+' '+(f.tipo||''),g:'f',lab:'Ficha'+(f.tipo?' · '+f.tipo:''),loc:pgLabel(f.pagina),col:h&&h.col?mcolor(h.col).rgb:''});
   });
   ((l&&l.marcas)||[]).forEach(function(m){
     if(m.k!==me.kind)return;var c=mcolor(m.c);
-    it.push({id:m.i,t:'m',u:me.kind==='pdf'?m.p:m.ch,s:m.s,txt:m.t,all:m.t,lab:m.e==='s'?'Subrayado':'Resaltado',loc:me.kind==='pdf'?'pág. PDF '+m.p:'',col:m.e==='s'?c.u:c.rgb});
+    it.push({id:m.i,t:'m',u:me.kind==='pdf'?m.p:m.ch,s:m.s,txt:m.t,all:m.t,g:m.e==='s'?'s':'r',lab:m.e==='s'?'Subrayado':'Resaltado',loc:me.kind==='pdf'?'pág. PDF '+m.p:'',col:m.e==='s'?c.u:c.rgb});
   });
   if(q)it=it.filter(function(x){return norm(x.all+' '+x.lab).indexOf(q)>=0});
   it.sort(function(a,b){return (a.u==null?1e9:a.u)-(b.u==null?1e9:b.u)||(a.s||0)-(b.s||0)});
   n.textContent=it.length+(it.length===1?' resultado':' resultados');
-  box.innerHTML=it.length?'<div class="rows">'+it.map(function(x){
+  box.innerHTML=it.length?[['f','Fichas'],['r','Resaltados'],['s','Subrayados']].map(function(G){
+    var gi=it.filter(function(x){return x.g===G[0]});
+    return gi.length?'<h3 class="vfh">'+G[1]+' · '+gi.length+'</h3><div class="rows">'+gi.map(function(x){
     return '<button class="row" data-act="'+(x.u!=null?'vf-go':'ficha-edit')+'" data-id="'+x.id+'" data-u="'+(x.u==null?'':x.u)+'"><div class="main"><div class="t">'+esc(x.txt.slice(0,140))+'</div><div class="m">'+(x.col?'<span class="dot" style="--sw:'+x.col+'"></span>':'')+esc(x.lab)+(x.loc?' · '+esc(x.loc):'')+'</div></div></button>';
-  }).join('')+'</div>':'<p class="sub" style="margin:6px 2px">'+(q?'Nada coincide con la búsqueda.':'Este libro aún no tiene fichas ni marcas.')+'</p>';
+  }).join('')+'</div>':'';}).join(''):'<p class="sub" style="margin:6px 2px">'+(q?'Nada coincide con la búsqueda.':'Este libro aún no tiene fichas ni marcas.')+'</p>';
 }
 function vFlash(){
   var me=VW;if(!me||!me.flash)return;
@@ -2333,8 +2362,9 @@ Object.assign(ACT,{
     if(w){w.remove();VW.fq='';VW.fh=[];VW.ftok=(VW.ftok||0)+1;vFindPaint();return}
     VW.fmode='t';VW.fq='';VW.fh=[];VW.fi=-1;
     w=document.createElement('div');w.id='vfind';w.className='vfind';w.setAttribute('data-m','t');
-    w.innerHTML='<span class="vseg"><button class="btn small" data-act="vf-mode" data-m="t" aria-pressed="true">En el texto</button><button class="btn small" data-act="vf-mode" data-m="m" aria-pressed="false">Fichas y marcas</button></span>'+
-      '<div class="vfrow"><input id="vf-q" type="text" placeholder="Buscar una palabra en el libro" autocomplete="off" enterkeyhint="search"><span id="vf-n" class="sub" aria-live="polite"></span><button class="btn small" data-act="vf-step" data-d="-1" aria-label="Anterior">‹</button><button class="btn small" data-act="vf-step" data-d="1" aria-label="Siguiente">›</button><button class="btn small" data-act="v-find" aria-label="Cerrar buscador">✕</button></div><div id="vf-list" class="vflist" hidden></div>';
+    w.setAttribute('role','dialog');w.setAttribute('aria-label','Buscar en el libro');
+    w.innerHTML='<div class="vfhead"><span class="vseg"><button class="btn small" data-act="vf-mode" data-m="t" aria-pressed="true">En el texto</button><button class="btn small" data-act="vf-mode" data-m="m" aria-pressed="false">Fichas y marcas</button></span><button class="btn small" data-act="v-find" aria-label="Cerrar buscador">✕</button></div>'+
+      '<div class="vfrow"><input id="vf-q" type="text" placeholder="Buscar una palabra en el libro" autocomplete="off" enterkeyhint="search"><span id="vf-n" class="sub" aria-live="polite"></span><button class="btn small" data-act="vf-step" data-d="-1" aria-label="Anterior">‹</button><button class="btn small" data-act="vf-step" data-d="1" aria-label="Siguiente">›</button></div><div id="vf-list" class="vflist" hidden></div>';
     v.insertBefore(w,$('#vscroll',v));$('#vf-q',w).focus();
   },
   'vf-mode':function(el){
