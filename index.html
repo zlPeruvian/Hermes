@@ -559,6 +559,13 @@ mark.hl.vflash{outline:3px solid rgb(255,90,0);animation:vfl .5s 4}
 .tl{display:flex;align-items:flex-end;gap:6px;text-align:left}
 .tl span{min-width:0;overflow-wrap:anywhere}.tl i{flex:1;min-width:16px;border-bottom:1px dotted currentColor;margin-bottom:.35em}.tl b{font-weight:400;min-width:24px;text-align:right}
 .toc .tl i,.toc .tl b{display:none}
+.wed .salto{display:flex;align-items:center;gap:10px;margin:14px 0;text-indent:0;font:13px var(--sans);color:var(--muted);cursor:pointer;user-select:none;-webkit-user-select:none}
+.wed .salto::before{content:'Salto de página';order:1}.wed .salto::after{content:'';order:2;flex:1;border-top:1px dashed currentColor}
+.wed mark{background:color-mix(in srgb,#F2B800 38%,transparent);color:inherit;border-radius:2px;cursor:pointer}
+.wocu{display:none;align-items:center;gap:8px;min-height:40px;font-size:14px;color:var(--muted);cursor:pointer}.wocu input{width:18px;min-height:18px;height:18px;margin:0;flex:none;accent-color:var(--rtx)}
+.esc.solo .wocu{display:flex}.wt.oc .wti{color:var(--muted)}.esc:not(.solo) .wt.oc .wti{display:none}
+.wd textarea{width:100%;margin:6px 0 2px;padding:7px 8px;font:15px/1.4 var(--sans);background:transparent;color:inherit;border:1px solid var(--line);border-radius:6px;resize:vertical}
+.wpop .wd p{margin-left:0}
 .wo.wn span{flex:1;padding:0 9px;align-self:center;font-size:15px}
 /* documento final: hojas A4 a 96 puntos por pulgada, siempre negro sobre blanco */
 .wfin{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;background:var(--rbg);padding-top:env(safe-area-inset-top,0px)}
@@ -573,7 +580,7 @@ mark.hl.vflash{outline:3px solid rgb(255,90,0);animation:vfl .5s 4}
 .hj blockquote{margin:0 0 8pt;padding:0 0 0 48px;text-indent:0}
 .hj ul,.hj ol{margin:0;padding-left:48px}
 .hj .ref{padding-left:48px;text-indent:-48px}
-.hj .sigue,#esc .hj p.sigue{text-indent:0}.hj ul.sigue,.hj ol.sigue{list-style:none}
+.hj .sigue,#esc .hj p.sigue{text-indent:0!important}.hj ul.sigue,.hj ol.sigue{list-style:none}
 .hj sup,.nts sup{line-height:0;font-size:.7em}
 .nts{position:absolute;left:96px;right:96px;bottom:96px;font:10pt/1.17 Tinos,'Times New Roman',serif;overflow-wrap:anywhere}
 .nts:not(:empty){padding-top:8px}.nts:not(:empty)::before{content:'';display:block;width:192px;border-top:1px solid #000;margin-bottom:6px}
@@ -3110,7 +3117,7 @@ function wHerr(ts,i,act){
 
 function wCopia(l){
   var d=wById(l.doc);if(!d)return;
-  wNuevoTramo(d,(l.titulo||'Tramo')+' (otra versión)',l.html,l.nivel,l.id);
+  var t=wNuevoTramo(d,(l.titulo||'Tramo')+' (otra versión)',l.html,l.nivel,l.id);if(l.oculto){t=clone(t);t.oculto=1;wSave(t)}
   toast('El mismo tramo se editó en dos equipos: guardé las dos versiones');
 }
 
@@ -3125,21 +3132,22 @@ function wParse(html,pegado){
   var add=function(r,t,e){
     if(!cur)cur={t:t,r:[],e:e};
     var z=cur.r[cur.r.length-1];
-    if(r.s&&z&&z.s&&z.b===r.b&&z.i===r.i&&z.u===r.u)z.s+=r.s;else cur.r.push(r);
+    if(r.s&&z&&z.s&&z.b===r.b&&z.i===r.i&&z.u===r.u&&(z.r||0).i===(r.r||0).i)z.s+=r.s;else cur.r.push(r);
   };
   var walk=function(n,m,t){
     if(n.nodeType===3){
       var s=n.data.replace(/\s+/g,' ').replace(/\u200b/g,'');
-      if(s&&(s!==' '||(cur&&cur.r.length)))add({s:s,b:m.b,i:m.i,u:m.u},t,m.e);
+      if(s&&(s!==' '||(cur&&cur.r.length)))add({s:s,b:m.b,i:m.i,u:m.u,r:m.r},t,m.e);
       return;
     }
     if(n.nodeType!==1)return;
     var g=n.tagName;
     if(/^(SCRIPT|STYLE|TEMPLATE|TITLE|HEAD|TEXTAREA|SELECT)$/.test(g))return;
     if(n.dataset&&n.dataset.toc){close();B.push({t:'toc',r:[]});return}
+    if(n.dataset&&n.dataset.salto){close();B.push({t:'sp',r:[]});return}
     if(g==='BR'){add({br:1},t,m.e);return}
-    if(n.classList.contains('cita')&&n.dataset.l){add({c:{l:n.dataset.l,p:n.dataset.p||'',f:n.dataset.f||'',n:n.dataset.n?1:0}},t,m.e);return}
-    var st=n.style||{},w=st.fontWeight,k={b:m.b,i:m.i,u:m.u,e:(!pegado&&n.dataset.x)||m.e};
+    if(n.classList.contains('cita')&&(n.dataset.l||n.dataset.t)){add({c:wDatos(n),r:m.r},t,m.e);return}
+    var st=n.style||{},w=st.fontWeight,k={b:m.b,i:m.i,u:m.u,r:g==='MARK'&&n.dataset.r?{i:n.dataset.i,t:n.dataset.r}:m.r,e:(!pegado&&n.dataset.x)||m.e};
     if(/^(B|STRONG)$/.test(g))k.b=1;if(/^(I|EM|CITE)$/.test(g))k.i=1;if(g==='U')k.u=1;
     if(w)k.b=w==='bold'||Number(w)>=600?1:0;
     if(st.fontStyle)k.i=st.fontStyle==='italic'?1:0;
@@ -3158,8 +3166,10 @@ function wParse(html,pegado){
 }
 function wRuns(rs){return rs.map(function(r){
   if(r.br)return '<br>';
-  if(r.c)return '<span class="cita" data-l="'+esc(r.c.l)+'" data-p="'+esc(r.c.p)+'" data-f="'+esc(r.c.f)+'"'+(r.c.n?' data-n="1"':'')+'></span>';
-  var h=esc(r.s);if(r.u)h='<u>'+h+'</u>';if(r.i)h='<i>'+h+'</i>';if(r.b)h='<b>'+h+'</b>';return h;
+  var h;
+  if(r.c)h='<span class="cita" data-l="'+esc(r.c.l)+'" data-p="'+esc(r.c.p)+'" data-f="'+esc(r.c.f)+'"'+(r.c.n?' data-n="1"':'')+(r.c.t?' data-t="'+esc(r.c.t)+'"':'')+'></span>';
+  else{h=esc(r.s);if(r.u)h='<u>'+h+'</u>';if(r.i)h='<i>'+h+'</i>';if(r.b)h='<b>'+h+'</b>'}
+  return r.r?'<mark data-i="'+esc(r.r.i)+'" data-r="'+esc(r.r.t)+'">'+h+'</mark>':h;
 }).join('')}
 function wHtml(B){
   var TAG={p:'p',h:'h3',q:'blockquote',ul:'li',ol:'li'},out='',li='';
@@ -3167,11 +3177,12 @@ function wHtml(B){
     var l=b.t==='ul'||b.t==='ol'?b.t:'';
     if(l!==li){if(li)out+='</'+li+'>';if(l)out+='<'+l+'>';li=l}
     if(b.t==='toc'){out+='<div class="toc" data-toc="1"></div>';return}
+    if(b.t==='sp'){out+='<div class="salto" data-salto="1"></div>';return}
     out+='<'+TAG[b.t]+(b.e?' data-x="'+esc(b.e)+'"':'')+'>'+(wRuns(b.r)||'<br>')+'</'+TAG[b.t]+'>';
   });
   return out+(li?'</'+li+'>':'');
 }
-var wVacio=function(b){return !b.r.length&&b.t!=='toc'};
+var wVacio=function(b){return !b.r.length&&b.t!=='toc'&&b.t!=='sp'};
 function wLimpia(html){var B=wParse(html);while(B.length&&wVacio(B[0]))B.shift();while(B.length&&wVacio(B[B.length-1]))B.pop();return wHtml(B)}
 
 /* --- textos guardados: Texto 1, Texto 2… El 1 es el de base y no lleva marca en el párrafo --- */
@@ -3192,14 +3203,15 @@ function wCfgPon(k,v){var c=clone(wById('esc_cfg')||{id:'esc_cfg',k:'g',titulo:'
 var WPG=[['','Sin número'],['tr','Arriba a la derecha'],['bc','Abajo al centro'],['br','Abajo a la derecha']];
 var wPag=function(){var p=wCfg().pag;return p==null?'bc':p};
 /* sirve al editor y al documento final */
+var WAL=['left','justify','center','right'],wSan=function(t){return t.j>1?0:t.s}; /* j: alineación; s: 1 primera línea, 2 francesa. Centrado o a la derecha no llevan sangría */
 function wEstiloCss(d){
   var S0=':is(#esc .wed,#esc .hj)',CS={d:'#esc #w-tit',h:'#esc .wed h3'};
-  var c=function(t){return 'font-family:'+(WFU[t.f]||WFU.Georgia)+';font-size:'+t.z+'pt;line-height:'+t.i*1.17+';text-align:'+(t.j?'justify':'left')+';'},ts=wTextos();
+  var c=function(t){return 'font-family:'+(WFU[t.f]||WFU.Georgia)+';font-size:'+t.z+'pt;line-height:'+t.i*1.17+';text-align:'+WAL[t.j||0]+';'},ts=wTextos();
   var css='#esc .wed,#esc .wfoot,#esc .hj{'+c(ts[0])+'}';
   Object.keys(WCB).forEach(function(k){var x=wCab(k);css+=(CS[k]||'#esc .wt.n'+k+' .wti')+',#esc .hj .c'+k+'{font-family:'+(WFU[x.f||ts[0].f]||WFU.Georgia)+';font-size:'+x.z+'pt;font-weight:'+(x.n?700:400)+';font-style:'+(x.k?'italic':'normal')+';text-align:'+(x.c?'center':'left')+'}'});
   ts.forEach(function(t,i){
     var a=function(g){return S0+' '+g+(i?'[data-x="'+t.id+'"]':'')};
-    css+=a('p')+'{'+c(t)+'text-indent:'+(t.s?'1.27cm':'0')+';margin:0 0 '+(t.s?'0':'.7em')+'}'+a('li')+'{'+c(t)+'}'+a('blockquote')+'{'+c(t)+(d.estilo==='Chicago'?'line-height:1.25;':'')+'}';
+    css+=a('p')+'{'+c(t)+'text-indent:'+['0','1.27cm','-1.27cm'][wSan(t)||0]+';padding-left:'+(wSan(t)===2?'1.27cm':'0')+';margin:0 0 '+(t.s?'0':'.7em')+'}'+a('li')+'{'+c(t)+'}'+a('blockquote')+'{'+c(t)+(d.estilo==='Chicago'?'line-height:1.25;':'')+'}';
   });
   return css;
 }
@@ -3212,6 +3224,7 @@ function wLargas(B,est){
     var rs=b.r,ini=0;
     for(var i=0;i<rs.length;i++){
       if(!rs[i].c)continue;
+      if(rs[i].c.t){ini=i+1;continue} /* una nota al pie propia no es la cita de lo que va entre comillas */
       var seg=rs.slice(ini,i),T=seg.map(function(r){return r.br?' ':r.s}).join(''),fin=T.replace(/\s+$/,'').length-1,ab={'”':'“','»':'«','"':'"'}[T[fin]],a=ab?T.lastIndexOf(ab,fin-1):-1;
       if(a<0||wPal(T.slice(a+1,fin))<min){ini=i+1;continue}
       var antes=rs.slice(0,ini).concat(corta(seg,0,a)),q=corta(seg,a+1,fin),z=q[q.length-1];
@@ -3276,18 +3289,22 @@ function wNota(l,pag,ya){
 }
 /* etiqueta de una cita en el texto; prev = lo escrito justo antes, para poner el espacio solo si falta */
 function wLabel(c,est,n,prev){
+  if(c.t)return '<sup>'+n+'</sup>';
   var l=libroById(c.l),ap=l?esc(l.apellido||'s. a.'):'(obra eliminada)';
   if(est==='Chicago')return (c.n?ap:'')+'<sup>'+n+'</sup>';
   var h=!l?ap:c.n?ap+' ('+esc(l.anio||'s. f.')+(pgLabel(c.p)?', '+esc(pgLabel(c.p)):'')+')':'('+esc(citaCorta(l,c.p))+')';
   return (prev&&!/[\s(\[«“¿¡]$/.test(prev)?' ':'')+h;
 }
+/* llevan número y texto al pie: en Chicago todas las citas; en APA solo las notas propias (c.t) */
+var wEsNota=function(c,est){return est==='Chicago'||!!c.t};
 function wAparato(cs,est){
-  var ya={},refs=[],notas=cs.map(function(c){
+  var ya={},refs=[],notas=[];cs.forEach(function(c){
+    if(c.t){notas.push(esc(c.t));return}
     var l=libroById(c.l),n=est==='Chicago'?wNota(l,c.p,ya[c.l]):'';
-    if(l&&!ya[c.l])refs.push(wRef(l,est));ya[c.l]=1;return n;
+    if(l&&!ya[c.l])refs.push(wRef(l,est));ya[c.l]=1;if(n)notas.push(n);
   });
   var k=function(h){return norm(h.replace(/<[^>]+>/g,''))};
-  return {notas:est==='Chicago'?notas:[],refs:refs.sort(function(a,b){return k(a).localeCompare(k(b))}),tit:est==='Chicago'?'Bibliografía':'Referencias'};
+  return {notas:notas,refs:refs.sort(function(a,b){return k(a).localeCompare(k(b))}),tit:est==='Chicago'?'Bibliografía':'Referencias'};
 }
 
 /* --- lista de documentos --- */
@@ -3314,7 +3331,7 @@ function wOpen(id){
   var el=document.createElement('div');el.className='esc'+(innerWidth>=1100?' r':'');el.id='esc';
   var ic=function(act,ico,lab,x){return '<button class="ic" data-act="'+act+'" aria-label="'+lab+'" title="'+lab+'"'+(x||'')+'>'+svg(ico)+'</button>'};
   el.innerHTML='<div class="whead"><div class="wg"><button data-act="w-close">Salir</button><button id="w-parte" data-act="w-side" data-s="l" title="Ver las partes del documento"></button><button class="wpaso" data-act="w-paso" data-p="-1" aria-label="Parte anterior" title="Parte anterior">‹</button><button class="wpaso" data-act="w-paso" data-p="1" aria-label="Parte siguiente" title="Parte siguiente">›</button></div>'+
-    '<div class="wg wfmt" role="toolbar" aria-label="Formato"><button data-act="w-pop" data-m="texto" aria-haspopup="true" title="Textos guardados"><span id="w-cur">Texto 1</span> <small>▾</small></button>'+wNKS()+'<button data-act="w-split" title="Lo que sigue al cursor pasa a una parte nueva">Dividir aquí</button></div>'+
+    '<div class="wg wfmt" role="toolbar" aria-label="Formato"><button data-act="w-pop" data-m="texto" aria-haspopup="true" title="Textos guardados"><span id="w-cur">Texto 1</span> <small>▾</small></button>'+wNKS()+'<button data-act="w-split" title="Lo que sigue al cursor pasa a una parte nueva">Dividir aquí</button><button data-act="w-pop" data-m="pie" aria-haspopup="true" title="Pone una nota al pie donde está el cursor">Nota al pie</button></div>'+
     '<span class="wst" id="w-st" role="status"></span><div class="wg wder">'+ic('w-side','quote','Citas',' data-s="r"')+ic('w-foco','full','Pantalla completa')+ic('w-pop','more','Más opciones',' data-m="mas" aria-haspopup="true"')+'</div></div>'+
     '<div class="wbody"><aside class="wside wl" aria-label="Partes"><div class="wsh">Partes <small id="w-tot"></small></div><div class="wlist" id="w-idx"></div><div style="padding:10px 14px"><button class="btn small" style="width:100%" data-act="w-add">Nueva parte</button></div></aside>'+
     '<div class="wscroll" id="w-scr"><style id="w-sty"></style><div class="wpage"><textarea id="w-tit" rows="1" placeholder="Título del documento" aria-label="Título del documento"></textarea><div id="w-ts"></div><div class="wfoot" id="w-foot"></div></div></div>'+
@@ -3329,14 +3346,17 @@ function wOpen(id){
   el.addEventListener('mousedown',function(e){if(e.target.closest('.whead button,.wpop button,.wsel button,.wc button'))e.preventDefault()}); /* no perder el cursor */
   el.addEventListener('click',function(e){var c=e.target.closest('.wed .cita');if(c){wPop('cita',c);return}
     if((c=e.target.closest('.wed .toc'))){wPop('toc',c);return}
+    if((c=e.target.closest('.wed .salto'))){wPop('salto',c);return}
+    if((c=e.target.closest('.wed mark'))&&getSelection().isCollapsed){wPop('nota',c);return}
     /* todo el fondo sirve para escribir */
     if(e.target.matches('.wscroll,.wpage,#w-ts,.wt')){W.rng=null;var v=$$('.wt',el).filter(function(x){return x.offsetParent});if(v.length){W.act=v[v.length-1].dataset.t;wCursor()}}});
   el.addEventListener('pointerdown',function(e){
     var p=W.pop;if(p&&!e.target.closest('.wpop')&&!p.el.contains(e.target))wPopCierra();
   });
-  $('#w-scr',el).addEventListener('scroll',function(){wSel();if(W.pop&&/^(cita|toc)$/.test(W.pop.m))wPopCierra()},{passive:true});
+  $('#w-scr',el).addEventListener('scroll',function(){wSel();if(W.pop&&/^(cita|toc|salto|nota|sel)$/.test(W.pop.m))wPopCierra()},{passive:true});
   el.addEventListener('focusout',function(e){if(e.target.matches('.wed')&&!e.relatedTarget)wAjusta(e.target,false)});
-  el.addEventListener('change',function(e){if(e.target.id==='w-pry'){wFlush();var g=clone(wById(W.id));g.proyecto=e.target.value;wSave(g);var py=proyById(g.proyecto);if(py&&pDoc(py).id===g.id)pMat(py);wRefresh()}
+  el.addEventListener('change',function(e){if(e.target.closest('.wocu')){wFlush();var o=clone(wById(e.target.closest('.wt').dataset.t));o.oculto=e.target.checked?1:0;wSave(o);wRefresh();return}
+    if(e.target.id==='w-pry'){wFlush();var g=clone(wById(W.id));g.proyecto=e.target.value;wSave(g);var py=proyById(g.proyecto);if(py&&pDoc(py).id===g.id)pMat(py);wRefresh()}
     if(e.target.id==='w-est'){wFlush();var c=clone(wById(W.id));c.estilo=e.target.value;wSave(c);wRefresh();$$('.wed',el).forEach(function(x){wAjusta(x,false)})}});
   el.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.matches('.wti,#w-tit')){e.preventDefault();var ed=e.target.id==='w-tit'?$('.wti',el):$('.wed',e.target.closest('.wt'));if(ed)ed.focus()}});
   wRefresh();syncNow(false);
@@ -3344,8 +3364,27 @@ function wOpen(id){
 function wNKS(){return [['bold','<b>N</b>','Negrita'],['italic','<i>K</i>','Cursiva'],['underline','<u>S</u>','Subrayado']].map(function(x){return '<button data-act="w-cmd" data-c="'+x[0]+'" aria-label="'+x[2]+'" title="'+x[2]+'">'+x[1]+'</button>'}).join('')}
 
 /* --- menús pequeños pegados a su botón (o a la cita tocada). W.pop = {m: cuál, el: junto a qué} --- */
-function wPop(m,el){W.pop={m:m,el:el};V.confirm=null;W.abre=null;var p=$('.wpop',W.el);if(!p){p=document.createElement('div');W.el.appendChild(p)}p.className='wpop '+m;wPopVe()}
-function wPopCierra(){if(!W||!W.pop)return;W.pop=null;var p=$('.wpop',W.el);if(p)p.remove()}
+function wPop(m,el){W.pop={m:m,el:el};V.confirm=null;W.abre=null;var p=$('.wpop',W.el);if(!p){p=document.createElement('div');W.el.appendChild(p)}p.className='wpop '+m;wPopVe();var t=$('[data-nueva]',p);if(t)t.focus()}
+function wPopCierra(){
+  if(!W||!W.pop)return;var p=$('.wpop',W.el),m=W.pop.m,a=document.activeElement,t=p&&$('[data-nueva]',p);
+  if(p&&p.contains(a))a.blur(); /* guarda lo que se estaba cambiando */
+  W.pop=null;if(p)p.remove();
+  if(t)wNotaPon(m,t.value.replace(/\s+/g,' ').trim());
+}
+/* cerrar el menú guarda la nota nueva. m: 'pie' = nota al pie, 'rev' = nota para revisar sobre lo seleccionado */
+function wNotaPon(m,x){
+  if(!x)return;var ed=wCursor(),s=getSelection(),r=s.getRangeAt(0);
+  if(m==='pie'){r.collapse(false);document.execCommand('insertHTML',false,'<span class="cita" data-l="" data-t="'+esc(x)+'"><sup>1</sup></span>\u200b');W.rng=s.getRangeAt(0).cloneRange()}
+  else{
+    var w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT),n,L=[],a=r.startContainer,ao=r.startOffset,z=r.endContainer,zo=r.endOffset,id=uid();
+    while((n=w.nextNode()))if(r.intersectsNode(n)&&!n.parentElement.closest('.cita,.toc'))L.push([n,n===a?ao:0,n===z?zo:n.data.length]);
+    L=L.filter(function(q){return q[2]>q[1]});if(!L.length){toast('El texto cambió. Selecciónalo otra vez.');return}
+    L.forEach(function(q){var n=q[0],k=document.createElement('mark');if(q[2]<n.data.length)n.splitText(q[2]);if(q[1])n=n.splitText(q[1]);k.dataset.i=id;k.dataset.r=x;n.replaceWith(k);k.appendChild(n)});
+    s.collapseToEnd();
+  }
+  W.dirty[ed.closest('.wt').dataset.t]=1;wVacia(ed);wFlush();wRefresh();toast(m==='pie'?'Nota al pie añadida':'Nota guardada');
+}
+var wNotas=function(i){return $$('.wed mark',W.el).filter(function(k){return !i||k.dataset.i===i})};
 function wPopVe(){
   if(!W||!W.pop)return;var p=$('.wpop',W.el),y=p.scrollTop,a=W.pop.el;if(!a.isConnected){wPopCierra();return}
   p.innerHTML=WPOP[W.pop.m]();
@@ -3363,19 +3402,25 @@ var WPOP={
     var chk=function(t,k,lab){return '<label><span>'+lab+'</span><input type="checkbox" data-wt="'+t.id+'" data-k="'+k+'"'+(t[k]?' checked':'')+'></label>'};
     return ts.map(function(t,i){var on=W.abre===String(t.id),nom='Texto '+t.id;
       return '<div class="wo"><button data-act="w-tx" data-x="'+t.id+'"'+(cur===nom?' aria-current="true"':'')+' style="font-family:'+WFU[t.f]+'">'+nom+' <small>'+esc(t.f)+' '+String(t.z).replace('.',',')+'</small></button>'+aj(t.id,nom)+'</div>'+
-        (on?'<div class="wd">'+sel(t,'f','Fuente',fu)+num(t)+sel(t,'i','Interlineado',[[1,'Sencillo'],[1.15,'1,15'],[1.5,'1,5'],[2,'Doble']])+chk(t,'j','Justificado')+chk(t,'s','Sangría')+(i?'<button class="danger" data-act="w-tx-del" data-x="'+t.id+'">Quitar este texto</button>':'')+'</div>':'')}).join('')+
+        (on?'<div class="wd">'+sel(t,'f','Fuente',fu)+num(t)+sel(t,'i','Interlineado',[[1,'Sencillo'],[1.15,'1,15'],[1.5,'1,5'],[2,'Doble']])+sel(t,'j','Alineación',[[0,'Izquierda'],[1,'Justificado'],[2,'Centro'],[3,'Derecha']])+(t.j>1?'':sel(t,'s','Sangría',[[0,'Ninguna'],[1,'Primera línea'],[2,'Francesa']]))+(i?'<button class="danger" data-act="w-tx-del" data-x="'+t.id+'">Quitar este texto</button>':'')+'</div>':'')}).join('')+
       '<div class="wo"><button data-act="w-cmd" data-c="formatBlock" data-v="h3"'+(cur==='Subtítulo'?' aria-current="true"':'')+'><b>Subtítulo</b></button>'+aj('ch','Subtítulo')+'</div>'+cab('h')+'<button data-act="w-tx-add">Guardar otro texto</button><hr>'+
       cabs.map(function(x){return '<div class="wo wn"><span>'+x[1]+'</span>'+aj('c'+x[0],x[1])+'</div>'+cab(x[0])}).join('')+'<p>Los ajustes valen para todos tus documentos.</p>';
   },
   mas:function(){
     var b=function(c,t,v){return '<button data-act="w-cmd" data-c="'+c+'"'+(v?' data-v="'+v+'"':'')+'>'+t+'</button>'},tm=temaPref();
-    return '<div class="w2">'+b('undo','Deshacer')+b('redo','Rehacer')+'</div><hr>'+b('insertUnorderedList','Lista con viñetas')+b('insertOrderedList','Lista numerada')+b('formatBlock','Cita en bloque','blockquote')+'<button data-act="w-toc">Poner aquí la tabla de contenido</button>'+
+    return '<div class="w2">'+b('undo','Deshacer')+b('redo','Rehacer')+'</div><hr>'+b('insertUnorderedList','Lista con viñetas')+b('insertOrderedList','Lista numerada')+b('formatBlock','Cita en bloque','blockquote')+'<button data-act="w-salto">Salto de página</button><button data-act="w-toc">Poner aquí la tabla de contenido</button>'+
       '<hr><div class="wcol"><span>Color</span>'+TEMAS.map(function(t){return '<button data-act="w-tono" data-t="'+t.k+'" aria-pressed="'+(t.k===tm)+'" aria-label="'+t.n+'" title="'+t.n+'" style="background:'+t.bg+';color:'+t.tx+'">A</button>'}).join('')+'</div><hr>'+
       '<button data-act="w-final">Ver documento final</button><button data-act="w-docx">Exportar a Word</button><button class="danger" data-act="w-del" data-id="'+esc(W.id)+'">Eliminar documento</button><p>'+esc($('#w-st').textContent)+'</p>';
   },
+  sel:function(){return wTextos().map(function(t){return '<button data-act="w-tx" data-x="'+t.id+'" style="font-family:'+WFU[t.f]+'">Texto '+t.id+'</button>'}).join('')+'<button data-act="w-cmd" data-c="formatBlock" data-v="h3"><b>Subtítulo</b></button>'},
+  pie:function(){return '<div class="wd"><textarea data-nueva rows="4" placeholder="Texto de la nota al pie" aria-label="Texto de la nota al pie"></textarea><button data-act="w-pop-x">Guardar</button></div>'},
+  rev:function(){return '<div class="wd"><textarea data-nueva rows="3" placeholder="Qué revisar aquí" aria-label="Nota para revisar"></textarea><button data-act="w-pop-x">Guardar</button><p>Solo la ves tú: no sale en el documento final ni en Word.</p></div>'},
+  nota:function(){return '<div class="wd"><textarea data-ct="r" rows="3" aria-label="Nota para revisar">'+esc(W.pop.el.dataset.r)+'</textarea><button data-act="w-pop-x">Guardar</button><button class="danger" data-act="w-nota-del">Quitar la nota</button></div>'},
+  salto:function(){return '<p>Lo que sigue empieza en una página nueva del documento final.</p><button class="danger" data-act="w-toc-del">Quitar el salto</button>'},
   toc:function(){return '<p>Los números de página salen en el documento final. Para moverla, pon el cursor en otro sitio y elige «Poner aquí la tabla de contenido».</p><button data-act="w-final">Ver documento final</button><button class="danger" data-act="w-toc-del">Quitar la tabla</button>'},
   cita:function(){
     var c=W.pop.el,l=libroById(c.dataset.l);
+    if(c.dataset.t)return '<div class="wd"><textarea data-ct="t" rows="4" aria-label="Texto de la nota al pie">'+esc(c.dataset.t)+'</textarea><button data-act="w-pop-x">Guardar</button><button class="danger" data-act="w-cita-del">Quitar la nota al pie</button></div>';
     return '<p>'+(l?wRef(l,wById(W.id).estilo):'Esta obra ya no está en Hermes.')+'</p><div class="wd"><label><span>Página</span><input data-ct="p" value="'+esc(c.dataset.p||'')+'" placeholder="45" autocomplete="off"></label><label><span>Autor en la frase</span><input type="checkbox" data-ct="n"'+(c.dataset.n?' checked':'')+'></label><button class="danger" data-act="w-cita-del">Quitar la cita</button></div>';
   }
 };
@@ -3384,7 +3429,7 @@ function wSel(){
   if(!W)return;var s=getSelection(),n=s.rangeCount&&!s.isCollapsed&&s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),b=$('.wsel',W.el);
   if(!e||!W.el.contains(e)||!e.closest('.wed')||!s.toString().trim()){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.className='wsel';b.setAttribute('role','toolbar');b.setAttribute('aria-label','Formato de lo seleccionado');
-    b.innerHTML=wNKS()+'<i></i>'+wTextos().map(function(t){return '<button data-act="w-tx" data-x="'+t.id+'">Texto '+t.id+'</button>'}).join('')+'<button data-act="w-cmd" data-c="formatBlock" data-v="h3">Subtítulo</button>';W.el.appendChild(b)}
+    b.innerHTML=wNKS()+'<i></i><button data-act="w-pop" data-m="rev" aria-haspopup="true">Nota</button><button data-act="w-pop" data-m="sel" aria-haspopup="true">Texto ▾</button>';W.el.appendChild(b)}
   var q=s.getRangeAt(0).getBoundingClientRect(),z=$('#w-scr').getBoundingClientRect(),dedo=matchMedia('(pointer:coarse)').matches,h=b.offsetHeight,y=dedo?q.bottom+14:q.top-h-8;
   if(!dedo&&y<z.top+4)y=q.bottom+8;
   b.style.top=Math.max(z.top+4,Math.min(y,innerHeight-h-8))+'px';b.style.left=Math.max(z.left+6,Math.min(q.left+q.width/2-b.offsetWidth/2,innerWidth-b.offsetWidth-8))+'px';
@@ -3414,21 +3459,21 @@ function wInput(e){
 function wAjusta(ed,cursor){
   if(!W||!ed.isConnected)return;var x=wLargas(wParse(ed.innerHTML),wById(W.id).estilo);if(x.tras<0)return;
   ed.innerHTML=wHtml(x.B);W.rng=null;
-  if(cursor){var p=$$('p,li,h3,blockquote',ed)[x.tras],r=document.createRange();r.setStart(p,0);r.collapse(true);W.rng=r;wCursor()}
+  if(cursor){var p=$$('p,li,h3,blockquote,.toc,.salto',ed)[x.tras],r=document.createRange();r.setStart(p,0);r.collapse(true);W.rng=r;wCursor()}
   W.dirty[ed.closest('.wt').dataset.t]=1;wFlush();wRefresh();
 }
 /* la letra la da el texto guardado: se quitan los estilos sueltos que Chrome añade al unir o convertir párrafos */
 /* con contenteditable=false, Chrome saca la cita del párrafo al darle formato; wRefreshCitas lo repone */
 function wCitasLibres(ed){$$('.cita',ed).forEach(function(x){x.removeAttribute('contenteditable')})}
 function wSinEstilo(ed){$$('[style]',ed).forEach(function(e){e.removeAttribute('style')})}
-function wVacia(ed){ed.classList.toggle('vacio',!ed.textContent.trim()&&!ed.querySelector('li,.cita,blockquote,h3,.toc')&&ed.children.length<2)}
+function wVacia(ed){ed.classList.toggle('vacio',!ed.textContent.trim()&&!ed.querySelector('li,.cita,blockquote,h3,.toc,.salto')&&ed.children.length<2)}
 /* pasa lo escrito en pantalla a S.escritos */
 function wFlush(){
   if(!W)return;var D=W.dirty;W.dirty={};
   Object.keys(D).forEach(function(k){
     var o=wById(k==='d'?W.id:k);if(!o)return;var c=clone(o);
     if(k==='d')c.titulo=$('#w-tit').value.replace(/\s*\n\s*/g,' ');
-    else{var s=wSec(k);if(!s)return;c.titulo=$('.wti',s).value.replace(/\s*\n\s*/g,' ');c.html=wHtml(wParse($('.wed',s).innerHTML));if(!wPal(c.html)&&!/cita|data-toc/.test(c.html))c.html=''}
+    else{var s=wSec(k);if(!s)return;c.titulo=$('.wti',s).value.replace(/\s*\n\s*/g,' ');c.html=wHtml(wParse($('.wed',s).innerHTML));if(!wPal(c.html)&&!/cita|data-toc|data-salto/.test(c.html))c.html=''}
     if(c.titulo===o.titulo&&c.html===o.html)return;
     wSave(c);if(k!=='d')wSec(k)._u=wById(k)._u;
   });
@@ -3446,9 +3491,9 @@ function wRefresh(){
     var s=wSec(t.id);
     if(!s){
       s=document.createElement('section');s.dataset.t=t.id;s._u=-1;
-      s.innerHTML='<textarea class="wti" rows="1" placeholder="Título de esta parte" aria-label="Título de esta parte"></textarea><div class="wed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto del tramo" spellcheck="true" lang="es"></div>';
+      s.innerHTML='<textarea class="wti" rows="1" placeholder="Título de esta parte" aria-label="Título de esta parte"></textarea><label class="wocu"><input type="checkbox"> Título solo para mí: se ve en la columna, no en el texto</label><div class="wed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto del tramo" spellcheck="true" lang="es"></div>';
     }
-    s.className='wt n'+wN(t);
+    s.className='wt n'+wN(t)+(t.oculto?' oc':'');$('.wocu input',s).checked=!!t.oculto;
     if(box.children[i]!==s)box.insertBefore(s,box.children[i]||null);
     if(s._u!==t._u&&!W.dirty[t.id]){
       s._u=t._u;var h=$('.wti',s),ed=$('.wed',s);if(h.value!==(t.titulo||''))h.value=t.titulo||'';
@@ -3477,19 +3522,20 @@ function wPonPos(ed,p){
   while((n=w.nextNode())){if(n.parentElement.closest('.toc'))continue;if(p<=n.data.length&&!n.parentElement.closest('.cita,.toc')){r.setStart(n,p);r.collapse(true);break}p=Math.max(0,p-n.data.length)}
   var s=getSelection();s.removeAllRanges();s.addRange(r);
 }
-var wDatos=function(e){return {l:e.dataset.l,p:e.dataset.p||'',f:e.dataset.f||'',n:e.dataset.n?1:0}};
+var wDatos=function(e){return {l:e.dataset.l,p:e.dataset.p||'',f:e.dataset.f||'',n:e.dataset.n?1:0,t:e.dataset.t||''}};
 function wCitas(d){
-  var els=$$('.wed .cita',W.el),cs=els.map(wDatos);
+  var els=$$('.wed .cita',W.el),cs=els.map(wDatos),de=[];
   els.forEach(function(e,i){
     if(e.contentEditable!=='false')e.contentEditable='false';
     /* ancla invisible: sin texto detrás, Chrome no deja el cursor después de la cita. wParse la descarta */
     if(!e.nextSibling||e.nextSibling.nodeType!==3)e.after('\u200b');
-    var b=e.closest('p,li,h3,blockquote,.wed'),r=document.createRange();r.setStart(b,0);r.setEndBefore(e);
-    var h=wLabel(cs[i],d.estilo,i+1,r.toString().replace(/\u200b/g,''));if(e._h!==h){e.innerHTML=h;e._h=h}
+    if(wEsNota(cs[i],d.estilo))de.push(e);var b=e.closest('p,li,h3,blockquote,.wed'),r=document.createRange();r.setStart(b,0);r.setEndBefore(e);
+    var h=wLabel(cs[i],d.estilo,de.length,r.toString().replace(/\u200b/g,''));if(e._h!==h){e.innerHTML=h;e._h=h}
   });
+  $$('.wed .salto',W.el).forEach(function(x){x.contentEditable='false'});
   $$('.wed .toc',W.el).forEach(function(x){x.contentEditable='false';wPon(x,'<b>Tabla de contenido</b>'+(wIndice(d).map(function(e){return wFila(e,'')}).join('')||'<div>Aquí saldrán los títulos de las partes y los subtítulos.</div>'))});
   var a=wAparato(cs,d.estilo),f=$('#w-foot');
-  var nt=a.notas.map(function(n,i){return !W.solo||els[i].closest('.wt').dataset.t===W.solo?'<li value="'+(i+1)+'">'+n+'</li>':''}).join('');
+  var nt=a.notas.map(function(n,i){return !W.solo||de[i].closest('.wt').dataset.t===W.solo?'<li value="'+(i+1)+'">'+n+'</li>':''}).join('');
   wPon(f,(nt?'<h3>Notas</h3><ol>'+nt+'</ol>':'')+(a.refs.length&&!W.solo?'<h3>'+a.tit+'</h3>'+a.refs.map(function(x){return '<div class="ref">'+x+'</div>'}).join(''):''));
 }
 function wPon(el,h){if(el._h!==h){var y=el.scrollTop;el.innerHTML=h;el._h=h;el.scrollTop=y}}
@@ -3500,7 +3546,9 @@ function wPaneles(){
     var n=wPal(t.html),on=t.id===W.solo,b=function(a,x,extra){return '<button data-act="w-t" data-o="'+a+'" data-id="'+esc(t.id)+'"'+(extra||'')+'>'+x+'</button>'};tot+=n;
     return '<div class="wi n'+wN(t)+(on?' on':'')+'"><button class="go" data-act="w-go" data-id="'+esc(t.id)+'"'+(on?' aria-current="true"':'')+'><span>'+esc(t.titulo||'Parte '+(i+1))+'</span><small>'+n+'</small></button>'+
       (on?'<div class="t">'+wHerr(ts,i,'w-t')+(i?b('join','Unir al anterior'):'')+(ts.length>1?b('del','Eliminar',' class="danger"'):'')+'</div>':'')+'</div>';
-  }).join('')+(ts.length<2?'<p class="sub">Escribe todo seguido. Para partirlo, pon el cursor donde empieza la otra parte y toca «Dividir aquí».</p>':''));
+  }).join('')+(ts.length<2?'<p class="sub">Escribe todo seguido. Para partirlo, pon el cursor donde empieza la otra parte y toca «Dividir aquí».</p>':'')+(function(){
+    var ya={},h=wNotas().filter(function(k){var i=k.dataset.i,v=!ya[i];ya[i]=1;return v}).map(function(k){return '<div class="wi"><button class="go" data-act="w-nota-va" data-i="'+esc(k.dataset.i)+'"><span>'+esc(k.dataset.r)+'</span></button></div>'}).join('');
+    return h?'<div class="wsec">Notas por revisar</div>'+h:''})());
   tot=ts.reduce(function(n,t){return n+wPal(t.html)},0);
   $('#w-tot').textContent=pl(tot,'palabra','palabras');
   $$('.whead [data-s]',W.el).forEach(function(b){b.setAttribute('aria-pressed',W.el.classList.contains(b.dataset.s))});
@@ -3567,6 +3615,8 @@ document.addEventListener('change',function(e){
   if(!W)return;var t=e.target,k=t.dataset&&t.dataset.k,v=t.type==='checkbox'?(t.checked?1:0):t.value;
   if(t.dataset&&t.dataset.ct){
     var c=W.pop&&W.pop.el;if(!c||!c.isConnected){wPopCierra();toast('El texto cambió. Toca la cita otra vez.');return}
+    var x1=v&&t.type==='textarea'?v.replace(/\s+/g,' ').trim():'';
+    if(t.type==='textarea'){if(!x1)return;if(t.dataset.ct==='t')c.dataset.t=x1;else wNotas(c.dataset.i).forEach(function(k){k.dataset.r=x1;W.dirty[k.closest('.wt').dataset.t]=1});wTocado(c);return}
     if(t.dataset.ct==='p')c.dataset.p=v.trim();else if(v)c.dataset.n='1';else delete c.dataset.n;wTocado(c);return;
   }
   if(t.id==='w-num'){wCfgPon('pag',v);$('.wfh',W.el).className='wfh n-'+v;return}
@@ -3652,6 +3702,19 @@ ACT.dv=function(el){
   dvFoco(id);
 };
 
+/* pone la tabla o un salto de página junto al párrafo del cursor: antes si el cursor está al comienzo, si no después */
+function wPonBloque(c){
+  var ed=wCursor(),g=getSelection().getRangeAt(0),n=g.startContainer;wPopCierra();while(n!==ed&&n.parentNode!==ed)n=n.parentNode;
+  if(n===ed)n=ed.lastElementChild;if(n.matches('.toc,.salto'))return;
+  var r=document.createRange();r.setStart(n,0);if(n.contains(g.startContainer))r.setEnd(g.startContainer,g.startOffset);else r.setEnd(n,n.childNodes.length);
+  var ini=!r.toString().replace(/\u200b/g,'').trim();
+  if(c==='toc')$$('.wed .toc',W.el).forEach(function(x){W.dirty[x.closest('.wt').dataset.t]=1;x.remove()});
+  var t=document.createElement('div');t.className=c;t.dataset[c]='1';
+  if(ini)n.before(t);else n.after(t);
+  if(!t.nextElementSibling)t.insertAdjacentHTML('afterend','<p><br></p>');
+  W.dirty[ed.closest('.wt').dataset.t]=1;wVacia(ed);wFlush();wRefresh();t.scrollIntoView({block:'nearest'});
+}
+
 Object.assign(ACT,{
   'w-new':function(){wCrea()},
   'w-proy':function(el){wOpen(pMat(proyById(el.dataset.id)).id)},
@@ -3721,7 +3784,7 @@ Object.assign(ACT,{
     /* primero se guarda la parte nueva: si algo se corta, el texto queda repetido y no perdido */
     var t=wNuevoTramo(wById(W.id),'',wLimpia(caja.innerHTML),wById(id).nivel,id),c=clone(wById(id));c.html=wLimpia(ed.innerHTML);wSave(c);
     if(innerWidth>=1100)W.el.classList.add('l');
-    ACT['w-go']({dataset:{id:t.id}});toast('Dividido. Ahora ves solo la parte nueva: ponle un título.');
+    ACT['w-go']({dataset:{id:t.id}});toast('Dividido. Ahora ves solo la parte nueva: ponle un título, aunque sea solo para ti.');
   },
   'w-t':function(el){
     wFlush();var id=el.dataset.id,d=clone(wById(W.id)),t=clone(wById(id)),o=wTramos(d).map(function(x){return x.id}),i=o.indexOf(id),a=el.dataset.o;
@@ -3730,7 +3793,7 @@ Object.assign(ACT,{
     else{
       if(V.confirm!==a+id){V.confirm=a+id;el.textContent=a==='del'?'Toca de nuevo para eliminar':'Toca de nuevo para unir';$('#w-idx')._h='';return}
       V.confirm=null;
-      if(a==='join'){var p=clone(wById(o[i-1]));p.html=(p.html||'')+(t.titulo?'<h3>'+esc(t.titulo)+'</h3>':'')+(t.html||'');wSave(p);wPasaFichas(d,id,p.id)}
+      if(a==='join'){var p=clone(wById(o[i-1]));p.html=(p.html||'')+(t.titulo&&!t.oculto?'<h3>'+esc(t.titulo)+'</h3>':'')+(t.html||'');wSave(p);wPasaFichas(d,id,p.id)}
       wQuita(d,id);o.splice(i,1);W.solo=o.length>1?o[Math.max(0,i-1)]:null;W.act=o[Math.max(0,i-1)];W.rng=null;
     }
     wRefresh();
@@ -3758,14 +3821,14 @@ Object.assign(ACT,{
   },
   'w-cita-del':function(){var c=W.pop&&W.pop.el;wPopCierra();if(!c||!c.isConnected)return;var s=c.closest('.wt');c.remove();wTocado(s)},
   /* hay una sola tabla por documento: ponerla en otro sitio la mueve */
-  'w-toc':function(){
-    var ed=wCursor(),n=getSelection().focusNode;wPopCierra();while(n!==ed&&n.parentNode!==ed)n=n.parentNode;
-    if(n===ed)n=ed.lastElementChild;if(n.matches('.toc'))return;
-    $$('.wed .toc',W.el).forEach(function(x){W.dirty[x.closest('.wt').dataset.t]=1;x.remove()});
-    var t=document.createElement('div');t.className='toc';t.dataset.toc='1';
-    if(n.textContent.replace(/\u200b/g,'').trim())n.after(t);else n.before(t);
-    if(!t.nextElementSibling)t.insertAdjacentHTML('afterend','<p><br></p>');
-    W.dirty[ed.closest('.wt').dataset.t]=1;wVacia(ed);wFlush();wRefresh();t.scrollIntoView({block:'nearest'});
+  'w-toc':function(){wPonBloque('toc')},
+  'w-salto':function(){wPonBloque('salto')},
+  'w-pop-x':function(){wPopCierra()},
+  'w-nota-del':function(){var c=W.pop&&W.pop.el;wPopCierra();if(!c||!c.isConnected)return;var s=c.closest('.wt');wNotas(c.dataset.i).forEach(function(k){W.dirty[k.closest('.wt').dataset.t]=1;k.replaceWith.apply(k,Array.from(k.childNodes))});wTocado(s)},
+  'w-nota-va':function(el){
+    var k=wNotas(el.dataset.i)[0];if(!k)return;var id=k.closest('.wt').dataset.t;if(W.solo&&W.solo!==id)ACT['w-go']({dataset:{id:id}});
+    if(innerWidth<1100)W.el.classList.remove('l');k.scrollIntoView({block:'center'});
+    setTimeout(function(){if(W&&k.isConnected)wPop('nota',k)},80); /* después del evento de desplazamiento, que cierra el menú */
   },
   'w-toc-del':function(){var c=W.pop&&W.pop.el;wPopCierra();if(!c||!c.isConnected)return;var s=c.closest('.wt'),ed=c.parentNode;c.remove();if(!ed.firstElementChild)ed.innerHTML='<p><br></p>';wVacia(ed);wTocado(s)},
   'w-final':function(){wFinal()},
@@ -3795,35 +3858,39 @@ setInterval(function(){if(!W||document.hidden)return;if(Date.now()-W.vivo<180000
 function wIndice(d){
   var out=[],hay=false;
   wTramos(d).forEach(function(t){
-    if(t.titulo)out.push({n:wN(t),s:t.titulo});
+    if(t.titulo&&!t.oculto)out.push({n:wN(t),s:t.titulo});
     wParse(t.html).forEach(function(b){var s=b.t==='h'&&wTxt(b);if(s)out.push({n:wN(t)+1,s:s});if(b.r.some(function(r){return r.c&&libroById(r.c.l)}))hay=true});
   });
   if(hay)out.push({n:0,s:wAparato([],d.estilo).tit});return out;
 }
 var wTxt=function(b){return b.r.map(function(r){return r.br?' ':r.s||''}).join('').replace(/\s+/g,' ').trim()};
 var wFila=function(e,pg){return '<div class="tl" style="padding-left:'+e.n*16+'px"><span>'+esc(e.s)+'</span><i></i><b>'+pg+'</b></div>'};
+/* un salto al empezar una parte va antes de su título, no entre el título y el texto */
+function wAbre(x){return !!x.B[0]&&x.B[0].t==='sp'&&!!x.B.shift()}
 /* reparte el documento en hojas dentro de caja y devuelve la página de cada entrada de la tabla.
    shortcut: reparto propio, sin control de líneas sueltas; Word puede cortar alguna página distinto y al abrir recalcula su tabla */
 function wHojas(d,caja){
   var ALTO=931,est=d.estilo,ts=wTramos(d).map(function(t){return {t:t,B:wParse(t.html)}}),cs=[],nc=0,ne=0,no=0,ix=wIndice(d),bl=[],nums=[];
-  ts.forEach(function(x){x.B.forEach(function(b){b.r.forEach(function(r){if(r.c)cs.push(r.c)})})});
-  var A=wAparato(cs,est),hoja,hj,nts;
-  var lin=function(b){var prev='';return b.r.map(function(r){if(!r.c){prev=r.br?' ':r.s;return wRuns([r])}nc++;var h='<span class="ct" data-n="'+nc+'">'+wLabel(r.c,est,nc,prev)+'</span>';prev='x';return h}).join('')||'<br>'};
-  var cab=function(k,h,e){bl.push({h:'<div class="cab c'+k+'"'+(e?' data-e="'+ne+++'"':'')+'>'+h+'</div>',fijo:1})};
+  ts.forEach(function(x){x.B.forEach(function(b){b.r.forEach(function(r){delete r.r;if(r.c)cs.push(r.c)})})}); /* las notas por revisar no salen */
+  var A=wAparato(cs,est),sal=0,pon=function(o){if(sal)o.salto=1;sal=0;bl.push(o)},hoja,hj,nts;
+  var lin=function(b){var prev='';return b.r.map(function(r){if(!r.c){prev=r.br?' ':r.s;return wRuns([r])}var es=wEsNota(r.c,est);if(es)nc++;var h='<span class="ct"'+(es?' data-n="'+nc+'"':'')+'>'+wLabel(r.c,est,nc,prev)+'</span>';prev='x';return h}).join('')||'<br>'};
+  var cab=function(k,h,e){pon({h:'<div class="cab c'+k+'"'+(e?' data-e="'+ne+++'"':'')+'>'+h+'</div>',fijo:1})};
   if(d.titulo)cab('d',esc(d.titulo));
   ts.forEach(function(x){
-    if(x.t.titulo)cab(wN(x.t),esc(x.t.titulo),1);
+    if(wAbre(x))sal=1;
+    if(x.t.titulo&&!x.t.oculto)cab(wN(x.t),esc(x.t.titulo),1);
     x.B.forEach(function(b){
       var e=b.e?' data-x="'+esc(b.e)+'"':'';no=b.t==='ol'?no+1:0;
-      if(b.t==='toc'){cab(0,'Tabla de contenido');ix.forEach(function(f){bl.push({h:wFila(f,''),fijo:1})})}
+      if(b.t==='sp')sal=1;
+      else if(b.t==='toc'){cab(0,'Tabla de contenido');ix.forEach(function(f){bl.push({h:wFila(f,''),fijo:1})})}
       else if(b.t==='h')cab('h',lin(b),wTxt(b));
-      else if(b.t==='ul'||b.t==='ol')bl.push({h:'<'+b.t+' start="'+no+'"><li'+e+'>'+lin(b)+'</li></'+b.t+'>'});
-      else{var g=b.t==='q'?'blockquote':'p';bl.push({h:'<'+g+e+'>'+lin(b)+'</'+g+'>'})}
+      else if(b.t==='ul'||b.t==='ol')pon({h:'<'+b.t+' start="'+no+'"><li'+e+'>'+lin(b)+'</li></'+b.t+'>'});
+      else{var g=b.t==='q'?'blockquote':'p';pon({h:'<'+g+e+'>'+lin(b)+'</'+g+'>'})}
     });
   });
   if(A.refs.length){cab(0,A.tit,1);bl[bl.length-1].salto=1;A.refs.forEach(function(r){bl.push({h:'<div class="ref">'+r+'</div>'})})}
   var nueva=function(){hoja=document.createElement('div');hoja.className='hoja';hoja.innerHTML='<div class="hj"></div><div class="nts"></div><div class="num">'+(caja.children.length+1)+'</div>';caja.appendChild(hoja);hj=hoja.children[0];nts=hoja.children[1]};
-  var notas=function(){if(A.notas.length)wPon(nts,$$('.ct',hj).map(function(c){return '<div><sup>'+c.dataset.n+'</sup> '+A.notas[c.dataset.n-1]+'</div>'}).join(''))};
+  var notas=function(){if(A.notas.length)wPon(nts,$$('.ct[data-n]',hj).map(function(c){return '<div><sup>'+c.dataset.n+'</sup> '+A.notas[c.dataset.n-1]+'</div>'}).join(''))};
   var cabe=function(){notas();var u=hj.lastElementChild;return u.offsetTop+u.offsetHeight-96+nts.offsetHeight<=ALTO};
   /* deja en el las palabras que caben y devuelve otro elemento con el resto; null si no cabe ninguna */
   var parte=function(el){
@@ -3884,13 +3951,15 @@ function wDocx(d,pags){
   var A=wAparato(cs,est),X=function(s){return esc(String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''))};
   var run=function(r){return r.br?'<w:r><w:br/></w:r>':'<w:r><w:rPr>'+(r.b?'<w:b/>':'')+(r.i?'<w:i/>':'')+(r.u?'<w:u w:val="single"/>':'')+'</w:rPr><w:t xml:space="preserve">'+X(r.s)+'</w:t></w:r>'};
   var rico=function(h){var B=wParse(h);return B.length?B[0].r.map(run).join(''):''};
-  var par=function(st,x,ex){return '<w:p><w:pPr>'+(st?'<w:pStyle w:val="'+st+'"/>':'')+(ex||'')+'</w:pPr>'+x+'</w:p>'};
+  var sal=0,par=function(st,x,ex){var p='<w:p><w:pPr>'+(st?'<w:pStyle w:val="'+st+'"/>':'')+(sal?'<w:pageBreakBefore/>':'')+(ex||'')+'</w:pPr>'+x+'</w:p>';sal=0;return p};
   var body=d.titulo?par('Title',run({s:d.titulo})):'';
   ts.forEach(function(x){
-    if(x.t.titulo)body+=par('Heading'+(wN(x.t)+1),run({s:x.t.titulo}));
+    if(wAbre(x))sal=1;
+    if(x.t.titulo&&!x.t.oculto)body+=par('Heading'+(wN(x.t)+1),run({s:x.t.titulo}));
     var ant='';
     x.B.forEach(function(b){
       if(b.t==='ol'&&ant!=='ol')nums++;ant=b.t;
+      if(b.t==='sp'){sal=1;return}
       if(b.t==='toc'){
         var ix=wIndice(d),fc=function(t){return '<w:r><w:fldChar w:fldCharType="'+t+'"'+(t==='begin'?' w:dirty="true"':'')+'/></w:r>'};
         body+=par('TituloTabla',run({s:'Tabla de contenido'}))+ix.map(function(e,i){return par('TOC'+(e.n+1),(i?'':fc('begin')+'<w:r><w:instrText xml:space="preserve"> TOC \\o "1-5" \\h \\z \\u </w:instrText></w:r>'+fc('separate'))+run({s:e.s})+'<w:r><w:tab/></w:r>'+run({s:(pags||[])[i]||''})+(i===ix.length-1?fc('end'):''))}).join('');
@@ -3898,14 +3967,15 @@ function wDocx(d,pags){
       }
       var prev='',s=b.r.map(function(r){
         if(!r.c){prev=r.br?' ':r.s;return run(r)}
-        nc++;var h=wLabel(r.c,est,nc,prev);prev='x';
-        if(est!=='Chicago')return (h.charAt(0)===' '?run({s:' '}):'')+rico(h.trim());
+        var es=wEsNota(r.c,est);if(es)nc++;var h=wLabel(r.c,est,nc,prev);prev='x';
+        if(!es)return (h.charAt(0)===' '?run({s:' '}):'')+rico(h.trim());
         return rico(h.replace(/<sup>.*$/,''))+'<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="'+nc+'"/></w:r>';
       }).join('');
       var tx=wTextos().some(function(t){return String(t.id)===String(b.e)})?b.e:wTextos()[0].id;
       body+=par({p:'Texto'+tx,h:'Subtitulo'+(wN(x.t)+2),q:'Cita'+tx,ul:'ListParagraph',ol:'ListParagraph'}[b.t],s,b.t==='ul'||b.t==='ol'?'<w:numPr><w:ilvl w:val="0"/><w:numId w:val="'+(b.t==='ul'?1:nums+1)+'"/></w:numPr>':'');
     });
   });
+  sal=0;
   if(A.refs.length)body+=par('Heading1',run({s:A.tit}),'<w:pageBreakBefore/>')+A.refs.map(function(h){return par('Bibliography',rico(h))}).join('');
   var NS=' xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   var est1=function(id,nom,ppr,rpr,next){return '<w:style w:type="paragraph" w:styleId="'+id+'"><w:name w:val="'+nom+'"/><w:basedOn w:val="Normal"/>'+(next?'<w:next w:val="Normal"/>':'')+'<w:qFormat/><w:pPr>'+ppr+'</w:pPr><w:rPr>'+rpr+'</w:rPr></w:style>'};
@@ -3921,8 +3991,8 @@ function wDocx(d,pags){
   z.file('word/document.xml',H+'<w:document'+NS+'><w:body>'+body+'<w:sectPr>'+(pg?'<w:'+pt[3]+'Reference w:type="default" r:id="rId4"/>':'')+'<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>');
   z.file('word/styles.xml',H+'<w:styles'+NS+'><w:docDefaults><w:rPrDefault><w:rPr>'+letra(T1)+'<w:lang w:val="es-PE"/></w:rPr></w:rPrDefault></w:docDefaults>'+
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="0" w:line="'+T1.i*240+'" w:lineRule="auto"/></w:pPr></w:style>'+wTextos().map(function(t){
-      var e=function(i){return '<w:spacing w:after="'+(t.s?0:160)+'" w:line="'+Math.round(i*240)+'" w:lineRule="auto"/>'},j='<w:jc w:val="'+(t.j?'both':'left')+'"/>';
-      return est1('Texto'+t.id,'Texto '+t.id,e(t.i)+(t.s?'<w:ind w:firstLine="720"/>':'')+j,letra(t))+est1('Cita'+t.id,'Cita larga '+t.id,e(est==='Chicago'?1:t.i)+'<w:ind w:left="720"/>'+j,letra(t));
+      var e=function(i){return '<w:spacing w:after="'+(t.s?0:160)+'" w:line="'+Math.round(i*240)+'" w:lineRule="auto"/>'},j='<w:jc w:val="'+['left','both','center','right'][t.j||0]+'"/>';
+      return est1('Texto'+t.id,'Texto '+t.id,e(t.i)+['','<w:ind w:firstLine="720"/>','<w:ind w:left="720" w:hanging="720"/>'][wSan(t)||0]+j,letra(t))+est1('Cita'+t.id,'Cita larga '+t.id,e(est==='Chicago'?1:t.i)+'<w:ind w:left="720"/>'+j,letra(t));
     }).join('')+
     ec('Title','Title','d','<w:spacing w:after="360" w:line="360" w:lineRule="auto"/>')+[0,1,2,3].map(function(i){return ec('Heading'+(i+1),'heading '+(i+1),i,esp).replace('</w:pPr>','<w:outlineLvl w:val="'+i+'"/></w:pPr>')+ec('Subtitulo'+(i+2),'Subtítulo '+(i+2),'h',esp).replace('</w:pPr>','<w:outlineLvl w:val="'+(i+1)+'"/></w:pPr>')}).join('')+ec('TituloTabla','Título de la tabla',0,esp)+
     [0,1,2,3,4].map(function(i){return est1('TOC'+(i+1),'toc '+(i+1),'<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9026"/></w:tabs><w:ind w:left="'+i*240+'"/>','')}).join('')+
