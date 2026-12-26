@@ -50,7 +50,7 @@ h1{font-size:30px;line-height:1.1}
 svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
 .filters select{font-size:15px;padding:10px 8px}
-select,input[type=text],input[type=date],input[type=number],input:not([type]),textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+select,input[type=text],input[type=date],input[type=number],input[type=url],input:not([type]),textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
 textarea{resize:vertical;line-height:1.5}
 label.f{display:block;font-size:14px;color:var(--muted);margin:16px 0 6px}
 .lead{font-family:var(--serif);font-size:19px;color:var(--ink)}
@@ -75,7 +75,6 @@ label.f{display:block;font-size:14px;color:var(--muted);margin:16px 0 6px}
 .usos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .uso{font-size:13px;border-radius:6px;padding:3px 8px;background:var(--soft)}
 .uso.ok{background:transparent;border:1px solid var(--ok);color:var(--ok)}
-.uso.none{background:transparent;border:1px dashed var(--line);color:var(--muted)}
 .acts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;border-top:1px solid var(--line);padding-top:4px}
 .ficha.clamp .nota{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 
@@ -97,7 +96,7 @@ label.f{display:block;font-size:14px;color:var(--muted);margin:16px 0 6px}
 .empty p{margin:0 0 12px}
 .banner{background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 14px;margin:0 0 12px}
 .banner select{margin-top:8px;color:var(--ink)}
-.banner .btn{margin-top:8px}
+.banner .btn{margin-top:8px;color:var(--ink)}
 
 /* barra inferior */
 .tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:20}
@@ -132,6 +131,7 @@ details.fmore{margin-top:14px}details.fmore summary{cursor:pointer;color:var(--m
 .seg label:has(input:checked){background:var(--ink);color:var(--bg)}
 .seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two>*{min-width:0}
 .inline{display:flex;gap:8px;align-items:stretch}
 .inline select{flex:1;min-width:0}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
@@ -298,7 +298,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 #main .chips .chip,#main .chips .btn{flex:none;white-space:nowrap}
 .count{font:700 17px var(--serif);color:var(--ink);margin:26px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line)}
 .lead{font-family:var(--serif)}
-select,input[type=text],input[type=date],input[type=number],input:not([type]),textarea{border-radius:5px}
+select,input[type=text],input[type=date],input[type=number],input[type=url],input:not([type]),textarea{border-radius:5px}
 
 /* la ficha: cartulina con pestaña, línea roja y renglones */
 .ficha{--tab:var(--t-pa);position:relative;background:var(--surface);border:1px solid var(--line);border-left-width:1px;border-radius:4px;margin:30px 0 0;padding:0 0 4px;box-shadow:0 1px 0 var(--line),0 16px 22px -20px rgba(59,42,30,.75)}
@@ -319,10 +319,9 @@ select,input[type=text],input[type=date],input[type=number],input:not([type]),te
 .temas .tema{background:transparent;padding:2px 0;font:500 13.5px var(--sans);color:var(--muted)}
 .temas .tema::before{content:'#';color:var(--brass);font-weight:700;margin-right:1px}
 .usos{margin:10px 16px 0}
-.uso{border-radius:3px;background:var(--surface2);font:500 13px var(--sans);padding:3px 9px;border-left:3px solid var(--felt2)}
-.uso.ok{border:1px solid var(--ok);border-left:3px solid var(--ok);background:transparent}
+.uso{border-radius:3px;background:var(--surface2);font:500 13px var(--sans);padding:3px 9px}
+.uso.ok{border:1px solid var(--ok);background:transparent}
 .uso.ok::before{content:'✓ '}
-.uso.none{border:1px dashed var(--line);border-left:1px dashed var(--line)}
 .acts{margin:10px 6px 0;padding:2px 10px 0;border-top:1px dashed var(--line)}
 
 /* libros: portadas tipográficas, marcapáginas y cantidad de fichas */
@@ -363,7 +362,13 @@ label.f{font:600 13px var(--sans);color:var(--muted);margin:18px 0 6px}
 .box{border-radius:4px}
 .box.plate{background:var(--barra);color:var(--ink);border:0}
 .box.plate .sub{color:var(--muted)}
-.stat{border-bottom:1px dotted var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px;margin-top:8px}
+.stat{flex-direction:column-reverse;justify-content:flex-end;gap:4px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:4px;font-size:14px;line-height:1.35;color:var(--muted)}
+.stat b{font:600 26px/1 var(--serif);color:var(--ink)}
+.ficha .mini,.ficha .mini+.chips{margin:8px 16px 0;padding:0}
+#main .chips.accs{flex-wrap:wrap;overflow:visible;margin-right:0;padding:0}
+input[type=file]{width:100%;font-size:14px;color:var(--muted)}
+input[type=file]::file-selector-button{font:500 16px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:10px 14px;margin-right:12px;cursor:pointer}
 .sec h3,h3{font-family:var(--serif);font-weight:700}
 
 /* anotar: la ficha en blanco */
@@ -1045,8 +1050,7 @@ function fichaCard(f,o){
   var nota=t==='Textual'?'<span class="hl">'+esc(f.nota)+'</span>':esc(f.nota);
   var src=l?'<b>'+esc(citaCorta(l,f.pagina))+'</b>'+(l.titulo?', '+esc(l.titulo):''):(t==='Idea propia'?'Sin libro':'<em>Libro no encontrado</em>');
   var temas=(f.temas||[]).map(function(x){return '<button class="tema" data-act="q" data-q="'+esc(x)+'">'+esc(x)+'</button>'}).join('');
-  var usos=(f.usos||[]).map(function(u){var p=proyById(u.p);return '<span class="uso'+(u.e==='Usada'?' ok':'')+'">'+esc(p?p.nombre:'Proyecto eliminado')+': '+esc((u.e||'Pendiente').toLowerCase())+'</span>'}).join('');
-  if(!usos)usos='<span class="uso none">Sin usar en ningún proyecto</span>';
+  var usos=(f.usos||[]).map(function(u){var p=proyById(u.p);return '<span class="uso'+(u.e==='Usada'?' ok':'')+'">'+esc(p?p.nombre:'Proyecto eliminado')+(u.e&&u.e!=='Pendiente'?': '+esc(u.e.toLowerCase()):'')+'</span>'}).join('');
   var acts='<button class="link" data-act="copiar" data-id="'+f.id+'">Copiar cita</button>';
   if(o.assign){
     var ya=!!usoDe(f,o.assign.p);
@@ -1055,7 +1059,7 @@ function fichaCard(f,o){
   acts+=pdfLink(f);
   acts+='<button class="link" data-act="ficha-edit" data-id="'+f.id+'">Editar y asignar</button>';
   return '<article class="ficha '+cls+'"><span class="ftab">'+esc(t)+'</span><header class="fhead">'+(l?'<b>'+esc(citaCorta(l,f.pagina))+'</b>'+(l.titulo?'<span class="ft">'+esc(l.titulo)+'</span>':''):(t==='Idea propia'?'<b>Idea propia</b><span class="ft">Sin libro</span>':'<b>Libro no encontrado</b>'))+'</header><div class="nota">'+nota+'</div>'+comentHtml(f)+
-    (temas?'<div class="temas">'+temas+'</div>':'')+'<div class="usos">'+usos+'</div><div class="acts">'+acts+'</div></article>';
+    (temas?'<div class="temas">'+temas+'</div>':'')+(usos?'<div class="usos">'+usos+'</div>':'')+'<div class="acts">'+acts+'</div></article>';
 }
 
 /* ---------- BUSCAR ---------- */
@@ -1102,7 +1106,7 @@ function updateBuscar(){
 
   var R=$('#results');
   if(!S.libros.length&&!S.fichas.length){
-    R.innerHTML='<div class="empty"><p class="lead">Aún no hay nada en Hermes.</p><p class="sub">Registra un libro y empieza a anotar. Todo lo que guardes aquí se podrá buscar por tema, autor o palabra.</p><button class="btn primary" data-act="nuevo">Anotar la primera ficha</button> <button class="btn" data-act="tab" data-tab="libros">Registrar un libro</button></div>';
+    R.innerHTML='<div class="empty"><p class="lead">Aún no hay nada en Hermes.</p><p class="sub">Aquí buscas tus fichas y libros por tema, autor o palabra.</p><button class="btn primary" data-act="nuevo">Anotar la primera ficha</button> <button class="btn" data-act="tab" data-tab="libros">Registrar un libro</button></div>';
     return;
   }
   var tokens=norm(V.q).split(/\s+/).filter(Boolean);
@@ -1211,7 +1215,7 @@ async function fotoPortada(file){
 }
 function fotoBlock(d){
   return coverHtml(d,'','width:76px;flex:none')+'<div style="min-width:0"><div class="inline" style="flex-wrap:wrap"><button class="btn small" data-act="foto-tomar">Tomar foto</button><button class="btn small" data-act="foto-elegir">Elegir imagen</button>'+
-    (/^data:/.test(d.portada||'')?'<button class="btn small" data-act="foto-quitar">Quitar</button>':'')+'</div><p class="sub" style="margin:6px 0 0">Si no pones foto, se muestra el título sobre un color.</p></div>';
+    (/^data:/.test(d.portada||'')?'<button class="btn small" data-act="foto-quitar">Quitar</button>':'')+'</div></div>';
 }
 function textoExterno(t){
   t=String(t||'').replace(/\s+/g,' ').trim().slice(0,200);if(!t)return;
@@ -1247,7 +1251,7 @@ function mountLibros(){
   var gr=V.libVista==='grid';
   $('#main').innerHTML='<div class="top"><h1>Libros</h1><div class="lac"><button class="lv" data-act="libvista" data-v="'+(gr?'list':'grid')+'" aria-label="'+(gr?'Ver como lista':'Ver como estante')+'" title="'+(gr?'Ver como lista':'Ver como estante')+'">'+svg(gr?'list':'book')+'</button><button data-act="libro-new">Nuevo libro</button></div></div><div class="lfil"><div class="lest">'+chips+cats+'</div></div>'+
     (list.length?(V.libVista==='grid'?'<div class="libgrid estante">'+list.map(libroTile).join('')+'</div>':'<div class="rows">'+list.map(libroRow).join('')+'</div>'):
-     '<div class="empty"><p class="lead">'+(S.libros.length?'No hay libros con ese filtro.':'Aún no registras lecturas.')+'</p><p class="sub">Aquí queda el historial de todo lo que lees, sirva o no para un proyecto.</p>'+(S.libros.length?'':'<button class="btn primary" data-act="libro-new">Registrar el primer libro</button>')+'</div>');
+     '<div class="empty"><p class="lead">'+(S.libros.length?'No hay libros con ese filtro.':'Aún no registras lecturas.')+'</p>'+(S.libros.length?'':'<button class="btn primary" data-act="libro-new">Registrar el primer libro</button>')+'</div>');
 }
 /* 'Físico' es el formato por defecto: si el libro ya tiene un archivo en este equipo, manda el archivo */
 function esFisico(l){return !!l&&l.formato==='Físico'&&!HH.has(l.id)&&!HC.has(l.id)&&!(PF&&PF.id===l.id)}
@@ -1260,7 +1264,7 @@ function mountLibro(id){
     '<h1>'+esc(l.titulo||'(sin título)')+'</h1><p class="sub">'+esc((l.autor||l.apellido||'')+(l.anio?' ('+l.anio+')':''))+'</p>'+
     '<div class="foot"><button class="btn primary" data-act="nuevo">Agregar ficha</button><button class="btn" data-act="pdf-change" data-id="'+id+'">Abrir un PDF o EPUB</button></div>'+
     (fs.length?'<div class="count">'+pl(fs.length,'ficha','fichas')+'</div>'+fs.map(function(f){return fichaCard(f)}).join(''):
-     '<div class="empty"><p class="lead">Este libro aún no tiene fichas.</p><p class="sub">Agrega una con la página y la cita o idea que quieras guardar.</p></div>');
+     '<div class="empty"><p class="lead">Este libro aún no tiene fichas.</p></div>');
 }
 var EL=null;
 function openLibro(id,pre){
@@ -1273,18 +1277,18 @@ function openLibro(id,pre){
    '<div class="seg obra" id="l-tipos" role="radiogroup" aria-label="Tipo de texto">'+TIPOS_OBRA.map(function(t){return '<label><input type="radio" name="l-tipo" value="'+t+'"'+(t===tipo?' checked':'')+'><span>'+(t==='Artículo'?'Revista':t)+'</span></label>'}).join('')+'</div>'+
    '<label class="f" for="l-titulo" id="l-titulo-n"></label><input id="l-titulo" value="'+esc(d.titulo)+'" autocomplete="off">'+
    '<div class="two"><div><label class="f" for="l-autor" id="l-autor-n"></label><input id="l-autor" value="'+esc(d.autor||d.apellido)+'" placeholder="Pérez, J.; Gómez, A." autocomplete="off"></div><div><label class="f">Año</label><input id="l-anio" inputmode="numeric" value="'+esc(d.anio)+'" placeholder="2020"></div></div>'+
-   '<p class="sub" style="margin:4px 0 0">Apellido, inicial. Separa autores con punto y coma. El apellido para citar sale de aquí.</p>'+
+   '<p class="sub" style="margin:4px 0 0">Separa autores con punto y coma. El apellido se usa para citar.</p>'+
    cp('libro')+'<div class="two" style="row-gap:0">'+cp('editores','placeholder="García, M.; Ruiz, L."')+cp('traductor','placeholder="López, R.; Díaz, C."')+cp('grado','list="l-grados" placeholder="Tesis de maestría"')+cp('editorial')+cp('edicion','placeholder="2"')+cp('volumen','placeholder="12"')+cp('numero','placeholder="3"')+cp('paginas','placeholder="45-67"')+cp('acceso','type="date"')+'</div>'+
    '<datalist id="l-grados"><option value="Tesis de licenciatura"><option value="Tesis de maestría"><option value="Tesis doctoral"></datalist>'+
    '<label class="f" for="l-url" id="l-url-n"></label><input id="l-url" inputmode="url" value="'+esc(d.url||'')+'" placeholder="https://" autocomplete="off">'+
    '<div class="two"><div><label class="f">Formato</label><select id="l-formato">'+opt(FORMATOS,d.formato)+'</select></div><div><label class="f">Estado de lectura</label><select id="l-estado">'+opt(ESTADOS_LECT,d.estado)+'</select></div></div>'+
    '<div id="l-foto"'+(d.formato==='Físico'?'':' hidden')+'><label class="f">Portada</label><div id="l-cov" class="covrow">'+fotoBlock(d)+'</div><input type="file" id="l-foto-in" accept="image/*" hidden></div>'+
-   '<label class="f">Categoría</label><input id="l-cat" list="l-cats" value="'+esc(d.categoria||'')+'" placeholder="Ej.: Teoría, Metodología, Historia" autocomplete="off"><datalist id="l-cats">'+catsSugeridas().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist><p class="sub" style="margin:4px 0 0">Agrupa tus libros por área o uso. Es independiente del estado de lectura. Escribe una nueva o elige una de la lista.</p>'+
+   '<label class="f">Categoría</label><input id="l-cat" list="l-cats" value="'+esc(d.categoria||'')+'" placeholder="Ej.: Teoría, Metodología, Historia" autocomplete="off"><datalist id="l-cats">'+catsSugeridas().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist>'+
    '<div class="two"><div><label class="f">Inicio</label><input type="date" id="l-inicio" value="'+esc(d.inicio)+'"></div><div><label class="f">Fin</label><input type="date" id="l-fin" value="'+esc(d.fin)+'"></div></div>'+
-   '<details class="fmore"'+(d.valoracion||(d.temas||[]).length||d.resumen?' open':'')+'><summary>Más datos: valoración, temas y resumen</summary>'+
+   '<details class="fmore"'+(d.valoracion||(d.temas||[]).length||d.resumen?' open':'')+'><summary>Valoración, temas y resumen</summary>'+
    '<label class="f">Valoración</label><select id="l-val"><option value="">Sin valorar</option>'+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(String(d.valoracion)===String(n)?' selected':'')+'>'+n+' de 5</option>'}).join('')+'</select>'+
    '<label class="f">Temas (separa con coma)</label><input id="l-temas" value="'+esc((d.temas||[]).join(', '))+'" autocomplete="off">'+
-   '<label class="f">Resumen: ¿qué aporta esta obra?</label><textarea id="l-resumen" rows="4">'+esc(d.resumen)+'</textarea></details>'+
+   '<label class="f">Resumen</label><textarea id="l-resumen" rows="4">'+esc(d.resumen)+'</textarea></details>'+
    '<div class="err" id="l-err"></div>'+(id?pdfBlock(id):'')+
    '<div class="foot">'+(id?'<button class="btn" data-act="libro-fichas" data-id="'+id+'">Ver sus '+pl(nf,'ficha','fichas')+'</button><button class="btn danger" data-act="libro-del" data-id="'+id+'">Eliminar libro</button>':'')+'</div></div>');
   camposObra();$('#l-tipos').addEventListener('change',camposObra);
@@ -1386,10 +1390,10 @@ function projStats(p){
 function mountProyectos(){
   var rows=S.proyectos.slice().sort(function(a,b){return ESTADOS_PROY.indexOf(a.estado)-ESTADOS_PROY.indexOf(b.estado)||norm(a.nombre).localeCompare(norm(b.nombre))}).map(function(p){
     var s=projStats(p);
-    return '<button class="row" data-act="proy-open" data-id="'+p.id+'"><div class="main"><div class="t">'+esc(p.nombre)+'</div><div class="m">'+esc(p.tesis||'Sin tesis escrita aún')+'</div></div><div class="side"><div>'+esc(p.estado||'Activo')+'</div><div>'+pl(s.total,'ficha','fichas')+'</div></div></button>';
+    return '<button class="row" data-act="proy-open" data-id="'+p.id+'"><div class="main"><div class="t">'+esc(p.nombre)+'</div>'+(p.tesis?'<div class="m">'+esc(p.tesis)+'</div>':'')+'</div><div class="side">'+(p.estado&&p.estado!=='Activo'?'<div>'+esc(p.estado)+'</div>':'')+'<div>'+pl(s.total,'ficha','fichas')+'</div></div></button>';
   }).join('');
   $('#main').innerHTML=wSeg('proyectos')+'<div class="top"><h1>Proyectos</h1><button class="btn primary" data-act="proy-new">Nuevo proyecto</button></div>'+
-    (rows?'<div class="rows">'+rows+'</div>':'<div class="empty"><p class="lead">Aún no tienes proyectos.</p><p class="sub">Crea uno por cada tesis, artículo o ensayo. Una misma ficha puede usarse en varios.</p><button class="btn primary" data-act="proy-new">Crear el primer proyecto</button></div>');
+    (rows?'<div class="rows">'+rows+'</div>':'<div class="empty"><p class="lead">Aún no tienes proyectos.</p><p class="sub">Una misma ficha puede usarse en varios.</p><button class="btn primary" data-act="proy-new">Crear el primer proyecto</button></div>');
 }
 function mountProyecto(id){
   var p=proyById(id);if(!p){V.sub=null;mountProyectos();return}
@@ -1398,17 +1402,17 @@ function mountProyecto(id){
   var shown=items.filter(function(x){return V.pf==='todas'||x.u.e===(V.pf==='pend'?'Pendiente':'Usada')});
   var ord=function(a,b){return PRIOS.indexOf(a.u.pr||'2-Media')-PRIOS.indexOf(b.u.pr||'2-Media')||(a.u.e==='Usada'?1:0)-(b.u.e==='Usada'?1:0)||(a.f.creado||0)-(b.f.creado||0)};
   var body=dvHtml(p,items,shown.sort(ord),function(x){return projCard(x.f,x.u,p)});
-  var f=function(v,t){return '<button class="chip'+(V.pf===v?' on':'')+'" data-act="pf" data-v="'+v+'">'+t+'</button>'};
+  var f=function(v,t){return '<button aria-pressed="'+(V.pf===v)+'" data-act="pf" data-v="'+v+'">'+t+'</button>'};
   $('#main').innerHTML='<div class="top"><button class="btn small" data-act="proy-back">Proyectos</button><button class="btn small" data-act="proy-edit" data-id="'+id+'">Editar</button></div>'+
     '<h1>'+esc(p.nombre)+'</h1><p class="lead" style="margin:8px 0 4px">'+esc(p.tesis||'')+'</p>'+
-    '<p class="sub">'+esc(p.estado||'Activo')+'. '+pl(st.total,'ficha','fichas')+': '+pl(st.pend,'pendiente','pendientes')+' y '+pl(st.usadas,'usada','usadas')+'.</p>'+
-    '<div class="chips"><button class="btn primary small" data-act="assign-start" data-id="'+id+'">Añadir fichas</button><button class="btn small" data-act="w-proy" data-id="'+id+'">Escribir</button><button class="btn small" data-act="proy-xlsx" data-id="'+id+'">Exportar a Excel</button><button class="btn small" data-act="proy-bib" data-id="'+id+'">Copiar bibliografía</button></div>'+
-    (items.length?'<div class="chips">'+f('todas','Todas')+f('pend','Pendientes')+f('usada','Usadas')+'</div>':'')+body;
+    '<p class="sub">'+(p.estado&&p.estado!=='Activo'?esc(p.estado)+'. ':'')+pl(st.total,'ficha','fichas')+': '+pl(st.pend,'pendiente','pendientes')+' y '+pl(st.usadas,'usada','usadas')+'.</p>'+
+    '<div class="chips accs"><button class="btn primary small" data-act="assign-start" data-id="'+id+'">Añadir fichas</button><button class="btn small" data-act="w-proy" data-id="'+id+'">Escribir</button><button class="btn small" data-act="proy-xlsx" data-id="'+id+'">Exportar a Excel</button><button class="btn small" data-act="proy-bib" data-id="'+id+'">Copiar bibliografía</button></div>'+
+    (items.length?'<div class="lest">'+f('todas','Todas')+f('pend','Pendientes')+f('usada','Usadas')+'</div>':'')+body;
 }
 function projCard(f,u,p){
   var l=libroById(f.libro);var t=f.tipo||'Paráfrasis';var cls=t==='Textual'?'tx':t==='Idea propia'?'id':'pa';
   var nota=t==='Textual'?'<span class="hl">'+esc(f.nota)+'</span>':esc(f.nota);
-  return '<article class="ficha clamp '+cls+'"><span class="ftab">'+esc(t)+'</span><header class="fhead">'+(l?'<b>'+esc(citaCorta(l,f.pagina))+'</b>'+(l.titulo?'<span class="ft">'+esc(l.titulo)+'</span>':''):'<b>Sin libro</b>')+(u.pr?'<span class="prio p'+esc(u.pr.charAt(0))+'">Prioridad '+esc(u.pr.slice(2).toLowerCase())+'</span>':'')+'</header><div class="nota">'+nota+'</div>'+comentHtml(f)+
+  return '<article class="ficha clamp '+cls+'"><span class="ftab">'+esc(t)+'</span><header class="fhead">'+(l?'<b>'+esc(citaCorta(l,f.pagina))+'</b>'+(l.titulo?'<span class="ft">'+esc(l.titulo)+'</span>':''):'<b>Sin libro</b>')+(u.pr&&u.pr!=='2-Media'?'<span class="prio p'+esc(u.pr.charAt(0))+'">Prioridad '+esc(u.pr.slice(2).toLowerCase())+'</span>':'')+'</header><div class="nota">'+nota+'</div>'+comentHtml(f)+
     '<div class="mini"><select data-ps="'+f.id+'" aria-label="Sección">'+dvOps(p,(uSec(u,pSecs(p))||{}).id)+'</select>'+
     '<select data-pp="'+f.id+'" aria-label="Prioridad">'+PRIOS.map(function(x){return '<option'+(u.pr===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
     '<div class="chips" style="margin-bottom:0"><button class="chip'+(u.e==='Usada'?' on':'')+'" data-act="p-estado" data-id="'+f.id+'">'+(u.e==='Usada'?'Usada en el texto':'Pendiente de usar')+'</button></div>'+
@@ -1439,13 +1443,13 @@ function mountMas(){
     rest='<div class="box"><p style="margin:0 0 8px">El respaldo trae '+pl((r.libros||[]).length,'libro','libros')+', '+pl((r.fichas||[]).length,'ficha','fichas')+', '+pl((r.proyectos||[]).length,'proyecto','proyectos')+' y '+pl((r.escritos||[]).filter(function(x){return x.k==='d'}).length,'documento','documentos')+'. Se añadirán a tu cuaderno y se actualizarán los que ya existan. No se borra nada.</p><div class="foot" style="margin-top:0"><button class="btn primary" data-act="restore-go">Restaurar ahora</button><button class="btn" data-act="restore-cancel">Cancelar</button></div></div>';
   }
   $('#main').innerHTML='<div class="top"><h1>Más</h1></div>'+
-   '<div class="box plate"><b>'+esc(Store.status)+' · v14 · '+(NAT?'app':'web')+'</b><p class="sub" style="margin:6px 0 0">'+(Store.cloud?'Puedes abrir Hermes desde tu celular o tu computadora con la misma cuenta y verás lo mismo.':'Los datos se guardan solo en el navegador de este dispositivo. Haz respaldos con frecuencia.')+'</p></div>'+
+   '<div class="box plate"><b>'+esc(Store.status)+' · v14 · '+(NAT?'app':'web')+'</b><p class="sub" style="margin:6px 0 0">'+(Store.cloud?'Tus datos se ven en cualquier dispositivo con la misma cuenta.':'Los datos se guardan solo en el navegador de este dispositivo. Haz respaldos con frecuencia.')+'</p></div>'+
    '<h3 style="margin-top:26px">Resumen</h3>'+
-   st('Obras registradas',S.libros.length)+st('Por leer',cnt('Por leer'))+st('Leyendo',cnt('Leyendo'))+st('Leídas',cnt('Leído'))+st('Leídas este año',leidasAnio)+
-   st('Fichas en total',S.fichas.length)+st('Fichas sin usar en ningún proyecto',sinUsar)+st('Fichas usadas en algún proyecto',usadas)+st('Proyectos',S.proyectos.length)+
-   '<h3 style="margin-top:26px">Exportar y respaldar</h3><p class="sub">El Excel completo incluye una hoja que indica en qué proyectos se usó cada ficha.</p>'+
+   '<div class="stats">'+st('Obras registradas',S.libros.length)+st('Por leer',cnt('Por leer'))+st('Leyendo',cnt('Leyendo'))+st('Leídas',cnt('Leído'))+st('Leídas este año',leidasAnio)+
+   st('Fichas en total',S.fichas.length)+st('Fichas sin usar en ningún proyecto',sinUsar)+st('Fichas usadas en algún proyecto',usadas)+st('Proyectos',S.proyectos.length)+'</div>'+
+   '<h3 style="margin-top:26px">Exportar y respaldar</h3><p class="sub">El Excel completo indica en qué proyectos se usó cada ficha.</p>'+
    '<div class="foot" style="margin-top:10px"><button class="btn primary" data-act="xlsx-all">Exportar todo a Excel</button><button class="btn" data-act="json-save">Guardar respaldo</button></div>'+
-   syncBox()+'<label class="f">Restaurar desde un respaldo</label><input type="file" id="restore-file" accept=".json,application/json">'+rest;
+   '<label class="f" for="restore-file">Restaurar desde un respaldo</label><input type="file" id="restore-file" accept=".json,application/json">'+rest+syncBox();
   var rf=$('#restore-file');
   if(rf)rf.addEventListener('change',function(e){
     var file=e.target.files&&e.target.files[0];if(!file)return;
@@ -1528,7 +1532,7 @@ var ACT={
     if(q.innerHTML){q.innerHTML='';return}
     q.innerHTML='<div class="box"><div class="two"><div><label class="f" style="margin-top:0">Apellido(s)</label><input id="q-ap" autocomplete="off" placeholder="Pérez"></div><div><label class="f" style="margin-top:0">Año</label><input id="q-an" inputmode="numeric" placeholder="2020"></div></div>'+
       '<label class="f">Título</label><input id="q-ti" autocomplete="off"><label class="f">Formato</label><select id="q-fo">'+FORMATOS.map(function(x){return '<option'+(x==='Físico'?' selected':'')+'>'+x+'</option>'}).join('')+'</select>'+
-      '<div class="err" id="q-err"></div><div class="foot" style="margin-top:10px"><button class="btn primary small" data-act="quick-save">Registrar libro</button></div><p class="sub" style="margin:8px 0 0">Después puedes completar el resto en Libros.</p></div>';
+      '<div class="err" id="q-err"></div><div class="foot" style="margin-top:10px"><button class="btn primary small" data-act="quick-save">Registrar libro</button></div></div>';
     var a=$('#q-ap');if(a)a.focus();
   },
   'quick-save':function(){
@@ -1768,11 +1772,11 @@ function pdfLink(f){
 }
 function pdfBlock(id){
   var cp=HC.has(id),lk=HH.has(id)&&!cp,api=!!window.showOpenFilePicker;
-  var tx=cp?'Copia guardada en este dispositivo ('+((HC.get(id)||0)/1048576).toFixed(1)+' MB): se abre al instante, sin volver a elegir el archivo. Ocupa ese espacio hasta que la quites.'
-    :lk?'Archivo vinculado en este dispositivo: se abre sin volver a elegirlo. La app guarda solo la referencia, no una copia.'
-    :api?'Funciona con PDF y EPUB. La app recuerda dónde está el archivo si el navegador lo permite; si no, te lo pedirá cada vez.'
-    :'Funciona con PDF y EPUB. Este navegador no permite recordar dónde está el archivo, así que te lo pide cada vez. Si prefieres no volver a elegirlo, puedes guardar una copia en la app (ocupa el tamaño del archivo).';
-  return '<details class="fmore" id="pdfblock"><summary>Archivo del libro</summary><p class="sub" style="margin:4px 0 10px">'+tx+' Para leerlo, usa el botón amarillo del libro en la lista.</p><div class="foot" style="margin-top:0">'+(lk?'<button class="btn small" data-act="pdf-change" data-id="'+id+'">Cambiar archivo</button>':'')+(cp?'<button class="btn small" data-act="pdf-uncopy" data-id="'+id+'">Quitar copia</button>':'<button class="btn small" data-act="pdf-copy" data-id="'+id+'">Guardar copia en la app</button>')+'</div></details>';
+  var tx=cp?'Copia guardada en este dispositivo ('+((HC.get(id)||0)/1048576).toFixed(1)+' MB). Ocupa ese espacio hasta que la quites.'
+    :lk?'Archivo vinculado en este dispositivo. Si lo mueves o lo borras, no se podrá abrir.'
+    :api?'PDF o EPUB. Si el navegador no permite recordar el archivo, se pide cada vez.'
+    :'PDF o EPUB. Este navegador pide el archivo cada vez, salvo que guardes una copia en la app (ocupa el tamaño del archivo).';
+  return '<details class="fmore" id="pdfblock"><summary>Archivo del libro</summary><p class="sub" style="margin:4px 0 10px">'+tx+'</p><div class="foot" style="margin-top:0">'+(lk?'<button class="btn small" data-act="pdf-change" data-id="'+id+'">Cambiar archivo</button>':'')+(cp?'<button class="btn small" data-act="pdf-uncopy" data-id="'+id+'">Quitar copia</button>':'<button class="btn small" data-act="pdf-copy" data-id="'+id+'">Guardar copia en la app</button>')+'</div></details>';
 }
 
 /* visor */
@@ -1925,7 +1929,7 @@ async function openViewer(id,page,file){
   var el=$('#viewer');
   el.innerHTML=
    '<div class="sheet-head"><button class="btn small" data-act="v-close">Cerrar</button><h2>'+esc((l.clave||'')+(l.titulo?'  '+l.titulo:''))+'</h2><span class="vpgbox"><input id="vgo" type="number" inputmode="numeric" min="1" aria-label="Ir a la página del PDF"><span id="vtot"></span></span><button class="btn small" id="voffb" data-act="v-off" aria-label="Ajustar el número de página impresa">Impresa: —</button><button class="btn small" data-act="v-find" aria-label="Buscar en el libro"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="btn small" data-act="voz" data-o="abre" aria-label="Escuchar el texto"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg></button><button class="btn small" data-act="v-panel" aria-label="Ajustes de lectura"><b style="font-family:var(--serif);font-size:17px;font-weight:500">Aa</b></button></div>'+
-   '<div class="box" id="voff" hidden style="margin:0;border-radius:0;border-width:0 0 1px"><p class="sub" style="margin:0 0 8px">Estás en la página <b id="voffp"></b> del PDF. ¿Qué número tiene impreso en la hoja? Las fichas guardarán ese número, que es el que se cita.</p><div class="inline"><input id="voff-in" inputmode="numeric" placeholder="Ej. 45" style="flex:1" autocomplete="off"><button class="btn" data-act="v-off-save">Guardar</button></div><div class="foot" style="margin-top:8px"><button class="link" data-act="v-off-zero">Usar la página del PDF tal cual</button></div><p class="sub" id="voff-cur" style="margin:4px 0 0"></p></div>'+
+   '<div class="box" id="voff" hidden style="margin:0;border-radius:0;border-width:0 0 1px"><p class="sub" style="margin:0 0 8px">Estás en la página <b id="voffp"></b> del PDF. ¿Qué número tiene impreso la hoja? Las fichas usarán ese número para citar.</p><div class="inline"><input id="voff-in" inputmode="numeric" placeholder="Ej. 45" style="flex:1" autocomplete="off"><button class="btn" data-act="v-off-save">Guardar</button></div><div class="foot" style="margin-top:8px"><button class="link" data-act="v-off-zero">Usar la página del PDF tal cual</button></div><p class="sub" id="voff-cur" style="margin:4px 0 0"></p></div>'+
    '<div class="vscroll" id="vscroll"><div id="vpages"><div class="vmsg sub">Abriendo PDF…</div></div></div>';
   el.classList.add('open');document.documentElement.style.overflow='hidden';
   var me=VW={kind:'pdf',read:readPref(),id:id,zoom:1,pages:[],cur:1,sel:null,n:0,vis:new Set(),text:false,empty:0,scanned:false,target:0};
@@ -2959,7 +2963,7 @@ Object.assign(ACT,{
 /* ---------- ESCANEAR TEXTO DE LIBROS FÍSICOS (cámara + reconocimiento en el teléfono, solo app) ---------- */
 function ocrBtns(){
   if(!NAT)return '';
-  return '<div class="ocrrow"><button class="btn small scanbtn" data-act="scan-open"><svg class="i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Escanear con la cámara</button><span class="sub">Foto de una página de un libro físico</span></div>';
+  return '<div class="ocrrow"><button class="btn small scanbtn" data-act="scan-open"><svg class="i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Escanear con la cámara</button></div>';
 }
 var SC=null;
 function scanText(){
@@ -3297,7 +3301,7 @@ function mountEscritos(){
     return '<button class="row" data-act="w-open" data-id="'+esc(x.d.id)+'"><div class="main"><div class="t">'+esc(x.d.titulo||'Sin título')+'</div><div class="m">'+esc(p?p.nombre:'Sin proyecto')+' · '+esc(x.d.estilo)+'</div></div><div class="side"><div>'+pl(x.n,'palabra','palabras')+'</div><div>'+pl(x.ts,'tramo','tramos')+'</div></div></button>';
   }).join('');
   $('#main').innerHTML=wSeg('escribir')+'<div class="top"><h1>Escribir</h1><button class="btn primary" data-act="w-new">Nuevo documento</button></div>'+
-    (rows?'<div class="rows">'+rows+'</div>':'<div class="empty"><p class="lead">Aún no tienes documentos.</p><p class="sub">Escribe aquí tu tesis, artículo o ensayo por tramos (capítulos, secciones) y cita tus fichas en APA o Chicago.</p><button class="btn primary" data-act="w-new">Crear el primer documento</button></div>');
+    (rows?'<div class="rows">'+rows+'</div>':'<div class="empty"><p class="lead">Aún no tienes documentos.</p><p class="sub">Un documento se divide en tramos (capítulos, secciones) y cita tus fichas en APA o Chicago.</p><button class="btn primary" data-act="w-new">Crear el primer documento</button></div>');
 }
 /* sin formulario: se crea y se escribe; proyecto y estilo se eligen en el panel de citas */
 function wCrea(){var d=wDocNuevo('esc_d'+uid());wNuevoTramo(d);go('escribir');wOpen(d.id);$('#w-tit').focus()}
@@ -3369,7 +3373,7 @@ var WPOP={
       '<hr><div class="wcol"><span>Color</span>'+TEMAS.map(function(t){return '<button data-act="w-tono" data-t="'+t.k+'" aria-pressed="'+(t.k===tm)+'" aria-label="'+t.n+'" title="'+t.n+'" style="background:'+t.bg+';color:'+t.tx+'">A</button>'}).join('')+'</div><hr>'+
       '<button data-act="w-final">Ver documento final</button><button data-act="w-docx">Exportar a Word</button><button class="danger" data-act="w-del" data-id="'+esc(W.id)+'">Eliminar documento</button><p>'+esc($('#w-st').textContent)+'</p>';
   },
-  toc:function(){return '<p>Se actualiza sola. Los números de página salen en el documento final. Para moverla, pon el cursor en otro sitio y elige «Poner aquí la tabla de contenido».</p><button data-act="w-final">Ver documento final</button><button class="danger" data-act="w-toc-del">Quitar la tabla</button>'},
+  toc:function(){return '<p>Los números de página salen en el documento final. Para moverla, pon el cursor en otro sitio y elige «Poner aquí la tabla de contenido».</p><button data-act="w-final">Ver documento final</button><button class="danger" data-act="w-toc-del">Quitar la tabla</button>'},
   cita:function(){
     var c=W.pop.el,l=libroById(c.dataset.l);
     return '<p>'+(l?wRef(l,wById(W.id).estilo):'Esta obra ya no está en Hermes.')+'</p><div class="wd"><label><span>Página</span><input data-ct="p" value="'+esc(c.dataset.p||'')+'" placeholder="45" autocomplete="off"></label><label><span>Autor en la frase</span><input type="checkbox" data-ct="n"'+(c.dataset.n?' checked':'')+'></label><button class="danger" data-act="w-cita-del">Quitar la cita</button></div>';
