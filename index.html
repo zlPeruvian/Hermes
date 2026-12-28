@@ -529,6 +529,8 @@ mark.hl.vflash{outline:3px solid rgb(255,90,0);animation:vfl .5s 4}
 .wi>button.go{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:transparent;text-align:left;padding:10px 6px;min-height:44px;font-size:15px;overflow-wrap:anywhere}
 .wi>button.go small{color:var(--muted);flex:none}
 .wi.n1>button.go{padding-left:22px;font-size:14px}.wi.n2>button.go{padding-left:38px;font-size:14px}.wi.n3>button.go{padding-left:54px;font-size:14px}
+/* parte cuyo título no sale en el documento: oculto o sin escribir */
+.wi .nov{color:var(--muted)}
 .wi.on{background:var(--soft);border-radius:5px}
 .wi.on>button.go{font-weight:700}
 .wi .t{display:flex;flex-wrap:wrap;gap:2px 12px;padding:0 6px 6px}
@@ -3594,7 +3596,7 @@ function wPaneles(){
   var lista=ts.length<2?[]:ts;
   wPon($('#w-idx'),'<div class="wi'+(W.solo?'':' on')+'"><button class="go" data-act="w-go" data-id=""'+(W.solo?'':' aria-current="true"')+'><span>Texto completo</span></button></div>'+lista.map(function(t,i){
     var n=wPal(t.html),on=t.id===W.solo,b=function(a,x,extra){return '<button data-act="w-t" data-o="'+a+'" data-id="'+esc(t.id)+'"'+(extra||'')+'>'+x+'</button>'};tot+=n;
-    return '<div class="wi n'+wN(t)+(on?' on':'')+'"><button class="go" data-act="w-go" data-id="'+esc(t.id)+'"'+(on?' aria-current="true"':'')+'><span style="'+wMuestra(wCab(wN(t)))+';font-size:inherit">'+esc(t.titulo||'Parte '+(i+1))+'</span><small>'+n+'</small></button>'+
+    return '<div class="wi n'+wN(t)+(on?' on':'')+'"><button class="go" data-act="w-go" data-id="'+esc(t.id)+'"'+(on?' aria-current="true"':'')+'><span'+(t.oculto||!t.titulo?' class="nov" title="El título no sale en el documento"':'')+' style="'+wMuestra(wCab(wN(t)))+';font-size:inherit">'+esc(t.titulo||'Parte '+(i+1))+'</span><small>'+n+'</small></button>'+
       (on?'<div class="t">'+wHerr(ts,i,'w-t')+(i?b('join','Unir al anterior'):'')+(ts.length>1?b('del','Eliminar',' class="danger"'):'')+'</div>':'')+'</div>';
   }).join('')+(ts.length<2?'<p class="sub">Escribe todo seguido. Para partirlo, pon el cursor donde empieza la otra parte y toca «Dividir aquí».</p>':'')+(function(){
     var ya={},h=wNotas().filter(function(k){var i=k.dataset.i,v=!ya[i];ya[i]=1;return v}).map(function(k){return '<div class="wi"><button class="go" data-act="w-nota-va" data-i="'+esc(k.dataset.i)+'"><span>'+esc(k.dataset.r)+'</span></button></div>'}).join('');
